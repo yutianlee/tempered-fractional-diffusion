@@ -1,0 +1,1880 @@
+% SIAM Article Template
+\documentclass[review,onefignum,onetabnum]{siamart171218}
+
+
+
+% Packages and macros go here
+\usepackage{lipsum}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{epstopdf}
+\usepackage{algorithmic}
+\usepackage{url}
+
+
+
+\ifpdf
+  \DeclareGraphicsExtensions{.eps,.pdf,.png,.jpg}
+\else
+  \DeclareGraphicsExtensions{.eps}
+\fi
+
+% Add a serial/Oxford comma by default.
+\newcommand{\creflastconjunction}{, and~}
+
+% Used for creating new theorem and remark environments
+\newsiamremark{remark}{Remark}
+
+
+% Sets running headers as well as PDF title and authors
+\headers{Tempered Fractional Differential Equations}
+{X. Guo, Y. Li, and H. Wang}
+
+
+
+
+% Optional PDF information
+\ifpdf
+\hypersetup{
+  pdftitle={Finite Difference Method for Tempered Fractional Differential Equations},
+  pdfauthor={X. Guo, Y. Li, and H. Wang}
+}
+\fi
+
+
+
+% FundRef data to be entered by SIAM
+%<funding-group>
+%<award-group>
+%<funding-source>
+%<named-content content-type="funder-name">
+%</named-content>
+%<named-content content-type="funder-identifier">
+%</named-content>
+%</funding-source>
+%<award-id> </award-id>
+%</award-group>
+%</funding-group>
+
+
+
+%%%%%%%%%%%%% doi %%%%%%%%%%%%%%%%%
+
+\newcommand{\doi}[1]{\url{https://doi.org/#1}.}
+
+%%%%%%% Math symbols %%%%%%%%%%%%%%%%%%%%
+\newcommand{\di}{\mathrm{d}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand\1{\mathbf{1}}
+\newcommand{\ds}{\displaystyle}
+\def\i{\mathrm{i}}
+\newcommand{\M}{\mathsf{M}}
+\newcommand{\N}{\mathsf{N}}
+\newcommand{\J}{\mathsf{J}}
+\def\R{\mathbb{R}}
+\def\F{\mathcal{F}}
+
+
+
+\begin{document}
+
+\title
+{A High Order Finite Difference Method for Tempered Fractional Diffusion Equations
+with Applications to the CGMY Model}
+\author
+{Xu Guo\thanks{Department of Mathematics, Hong Kong Baptist University, Kowloon, Hong Kong
+(\email{guoxu1014@hkbu.edu.hk})}
+\and
+Yutian Li\thanks{School of Science and Engineering, the Chinese University of Hong Kong, Shenzhen, Guangdong, China
+(\email{liyutian@cuhk.edu.cn})}
+\and
+Hong Wang\thanks{Department of Mathematics, University of South Carolina, SC, USA
+(\email{hwang@math.sc.edu})}
+}
+
+
+\maketitle
+
+
+
+\begin{abstract}
+Using the weighted and shifted Lubich's difference operator,
+we propose an efficient and stable difference scheme for solving space tempered fractional diffusion equations,
+which has fourth order accuracy in space and second order accuracy in time.
+To improve the computational efficiency further,
+a fourth order backward Euler scheme is used to achieve a fourth order accuracy in time.
+The forth-order backward Euler method is shown to be stable under a mere requirement.
+For two-dimensional problems, the CN-ADI scheme is used to reduce computational complexity.
+These proposed methods are applied to the CGMY model in finance,
+and several numerical experiments are designed to verify the efficiency of the proposed methods.
+\end{abstract}
+
+
+% REQUIRED
+\begin{keywords}
+tempered fractional derivatives,
+fractional diffusion equations,
+fast finite difference methods,
+CGMY model
+\end{keywords}
+
+% REQUIRED
+\begin{AMS}
+  26A33, 35R11, 65M06, 65M12
+\end{AMS}
+
+
+
+
+
+\section{Introduction}
+Differential operators with fractional order are closely related to a continuous random walk approach.
+Recent studies show that the fractional operators provide
+more adequate and accurate descriptions to the traditional integer operators
+in modeling many problems,
+including contaminant flow in heterogenous porous media~
+\cite{Ref:J:BensonD+WheatcraftS+MeerschaertM:wrr:y:2000a,Ref:J:BensonD+WheatcraftS+MeerschaertM:wrr:y:2000b},
+acoustical wave in complex media~\cite{Ref:J:HolmS+NasholmSP:jasa:y:2011a,Ref:J:HolmS+NasholmSP:jasa:y:2011b},
+fractional quantum mechanics~\cite{Ref:J:LaskinN:pre:y:2002},
+viscoelastic damping~\cite{Ref:B:MainardiF:2010},
+etc.
+
+
+In finance, especially for option pricing problems,
+fractional operators are used to develop mathematical models
+that can describe the dynamics of financial asset price more precisely
+compared to the classical diffusion operators.
+The CGMY process model,
+proposed by Carr~\emph{et. al.}~\cite{Ref:J:CarrP+GemanH+MadanDB+YorM:jnlbus:y:2002} in 2002,
+is one kind of tempered stable process model,
+and can be formulated as a tempered fractional diffusion equation.
+This model adopts a L\'{e}vy process extending Brownian motion for the description of the asset price,
+and allows the appearance of infinite jumps in every random interval.
+Comparing with the other jump process models,
+such as Merton's jump model \cite{Ref:J:MertonRC:jfe:y:1976},
+the variance gamma model
+\cite{Ref:J:MadanDB+CarrP+ChangE:efr:y:1998, Ref:J:MadanDB+SenetaE:isr:y:1987},
+the normal inverse Gaussian model
+\cite{Ref:J:BarndorffNielsenOE:sjs:y:1997,Ref:J:BarndorffNielsenOE:fs:y:1998, Ref:J:RydbergTH:cssm:y:1997},
+and the generalized hyperbolic distribution model
+\cite{Ref:J:BarndorffNielsenOE:prsl:y:1977, Ref:J:HalgreeC:zwvg:y:1979, Ref:J:RaibleS:pt:y:1998},
+the CGMY model can adequately describe
+the empirical features of asset returns,
+and provide a reasonable fit to the implied volatility surfaces
+observed in option markets at the same time.
+
+As the CGMY model used in practice is relatively complex,
+efficient methods have to be developed to cope with such model.
+One of the most used method of the pricing problem under CGMY model is the FFT method.
+The European option value under the CGMY model can be written
+in the form of a convolution type integral
+between the payoff and the fundamental solution of the CGMY differential operators.
+Based on this fact, a class of numerical methods
+for the pricing problems under CGMY model have been developed,
+see \cite{Ref:J:AlmendralA+OosterleeCW:siamjsc:y:2007,
+Ref:J:LordR+FangF+BervoetsF+OosterleeCW:siamjsc:y:2008,
+Ref:J:FangF+OosterleeCW:nm:y:2009,
+Ref:J:FengL+LinX:siamjfm:y:2013,
+Ref:J:GuoX+LiYT:qf:y:2016}.
+However, these methods naturally have a first-order accuracy,
+\textit{i.e.} $O(1/N)$ if $N$ nodes taken in the space direction,
+and they are equivalent to a forward Euler difference method.
+Thus a certain Courant--Friedrichs--Lewy (CFL) condition should be fulfilled to ensure the stability.
+
+
+
+It is known that the value of an option under the CGMY process satisfy
+the fractional partial differential equation (FPDE) as follows, see~\cite{Ref:J:GuoX+LiYT:qf:y:2016}
+\begin{eqnarray}\label{fpde}
+\frac{\partial V(x,\tau)}{\partial \tau}&=&
+d\Big[\mathbb{D}_{+,x}^{\alpha,G}V(x,\tau)-G^\alpha V(x,\tau)\Big]
++d\Big[\mathbb{D}_{-,x}^{\alpha,M}V(x,\tau)-M^\alpha V(x,\tau)\Big]\\
+&&+b\frac{\partial V(x,\tau)}{\partial x}
+%+\frac{\eta^2}{2}\frac{\partial^2 V(x,\tau)}{\partial x^2}%\nonumber\\
+-rV(x,\tau),\nonumber
+\end{eqnarray}
+where we have replaced the symbol of the fractional order in \cite{Ref:J:GuoX+LiYT:qf:y:2016}, $Y$, by $\alpha$ for convenience,
+$d=C\Gamma(-\alpha)$ is the diffusion coefficient,
+$b=r-q-\upsilon$, and
+$\upsilon$ is the convexity adjustment defined by
+\begin{equation}
+\upsilon = d\big[(G+1)^\alpha-G^\alpha+(M-1)^\alpha-M^\alpha \big].
+\end{equation}
+The constraints for parameters in Eq. (\ref{fpde}) are $C>0$, $G\geq0$, and $M\geq0$.
+As a common practice in finance,
+we have taken the time variable as $\tau=T-t$, which is the time-to-maturity.
+In the present work, we shall assume the fractional order $1<\alpha\leq 2$.
+
+
+The pricing equation (\ref{fpde}) is a tempered fractional diffusion equation,
+and a commonly used numerical method for solving
+such a problem is the finite difference method.
+The tempered Riemann--Liouville (RL) fractional derivative can be discretized
+by the standard Gr\"unwald--Letnikov formula
+\cite{Ref:B:PodlubnyI:apSD:y:1999}
+with only first order accuracy in space,
+but the difference scheme based on the Gr\"unwald--Letnikov formula
+for time dependent problems has been proven to be unstable
+\cite{Ref:J:MeerschaertM+TadjeranC:jcp:y:2004}.
+This feature is unlike the usual Riemann--Liouville (RL) derivatives
+and due to the appearance of exponential terms.
+To address such problem, Sabzikar~\textit{et. al.} developed the weighted and
+shifted Gr\"unwald--Letnikov difference (WSGD) formula
+in \cite{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015}
+to approximate the tempered fractional advection-dispersion flow equations,
+which is stable with first order accuracy in space.
+Chen and Deng~\cite{Ref:J:ChenM+DengW:siamjsc:y:2015} used the weighted and shifted Lubich difference (WSLD) operators
+and introduced a finite difference formula with second-order spatial accuracy.
+Their idea might be adopted to construct even higher-order schemes,
+but the difference formula will have a seemingly sophisticated form; 
+see also~\cite{Ref:J:TianWY+ZhouH+DengWH:mc:y:2015}.
+
+
+
+In the present work, we propose an alternative approach to solve
+the tempered fractional diffusion equation derived by the CGMY model.
+We make a linear combination of the distinct shifted Lubich formulae with their corresponding weights,
+\textit{i.e.} an appropriate weighted average of $n$ shifted difference operators,
+and result in an $n$-th order accurate difference formula.
+In this work, we choose $n=4$. 
+While in Chen and Deng's original method,
+$2^{n-1}$ distinct shifted Lubich formulae are used to obtain an $n$-th order accurate difference formula.
+For example, to achieve a fourth order accuracy, 
+Chen--Deng's method requires a weighted average of eight shifted Lubich's formulae,
+whereas we use four shifted Lubich's formulae in the method of the present paper.
+The idea of doing the weighted average directly instead of doing it iteratively has been 
+adopted in our recent work for the usual fractional diffusion equations~\cite{Ref:J:GuoX+LiYT+WangH:jcp:y:2018}
+and for the tempered fractional diffusion equations with second-order accuracy~\cite{Ref:J:GuoX+LiYT+WangH:cicp:y:2018}.          
+For the time direction, we adopt the Crank--Nicolson scheme
+and a fourth-order backward scheme.
+The CN scheme is second-order accurate in time,
+which is verified to be unconditionally stable;
+and the backward scheme achieves a $O(h^4+(\Delta \tau)^4)$ accuracy
+with merely requiring a relatively relax stability condition,
+$\Delta \tau < 25/103$.
+For the advection term of one-dimensional FPDE,
+we shall apply the method of characteristics, in
+which one incorporates the first order spatial derivative into the time derivative.
+Besides the univariate CGMY model, we also take consideration of the two-dimensional pricing problems.
+In order to reduce the computational complexity of the two-dimensional FPDE,
+we adopt the Crank--Nicolson alternating direction implicit (CN-ADI) method
+(\cite{Ref:J:GeiserJ:nmtma:y:2008,Ref:J:ZhangQ+ZhangC+WangL:jcam:y:2016})
+for the discretization, and this scheme has a $O(h^4+(\Delta\tau)^2)$ accuracy.
+It is worth to mention that,
+although we only simulated the CGMY model for the applications,
+other fractional and tempered fractional diffusion equations can be solved by the same idea.
+
+
+The rest part of this paper is organised as follows.
+In Section 2, a class of finite difference operators
+for the approximation of the RL fractional derivatives are proposed
+for one-dimensional problem.
+We hence obtain an unconditionally stable finite difference scheme
+with fourth-order spatial accuracy, and use CN and backward method respectively to achieve
+a second- and fourth- order accuracy discretization scheme in time direction.
+In Section 3, we attempt to extent the one-dimensional problem to a two-dimensional problem,
+\textit{i.e.} multi-asset CGMY model, and use the CN-ADI method to discretize the 2-D FPDE.
+This scheme is unconditionally stable with $O(h^4+(\Delta\tau)^2)$ truncation error.
+In order to verify the accuracy and efficiency of the present method,
+several numerical experiments are also provided in Section 4.
+Finally, concluding remarks are given in the last Section.
+
+
+
+
+%\section{The finite difference schemes of the fractional PDE}
+\section{Fourth order approximations for the univariate model}
+
+We start with the definitions of the Riemann--Liouville tempered fractional derivatives
+and their Fourier transforms.
+
+\begin{definition}
+The left- and right-sided Riemann--Liouville fractional derivatives
+of order $\alpha$ are defined by
+\begin{align}
+\label{eq:RL-left}
+{}_{-\infty}D_{x}^\alpha f(x)
+:=&\frac{1}{\Gamma(n-\alpha)}\frac{{\di}^n}{{\di} x^n}
+\int_{-\infty}^x \frac{f(y)}{(x-y)^{\alpha+1-n}}{\di}y,
+\\
+\label{RL-right}
+{}_{x}D_{\infty}^\alpha f(x)
+:=&\frac{(-1)^n}{\Gamma(n-\alpha)}\frac{{\di}^n}{{\di} x^n}
+\int_x^\infty \frac{f(y)}{(y-x)^{\alpha+1-n}}{\di}y,
+\end{align}
+respectively, where $n=\lfloor\alpha\rfloor+1$ is the smallest integer exceeding $\alpha$,
+and the left- and right-sided Riemann--Liouville tempered derivatives are given by
+\begin{equation}\label{eq:RL-temper}
+\mathbb{D}_{+,x}^{\alpha,G}f
+:=e^{-Gx}{}_{-\infty}D_{x}^\alpha \big(e^{Gx}f\big),
+\qquad
+\mathbb{D}_{-,x}^{\alpha,M}f
+:=e^{Mx}{}_{x}D_{\infty}^\alpha\big(e^{-Mx}f\big),
+\end{equation}
+respectively.
+\end{definition}
+
+Note that the notations $\mathbb{D}_{+,x}^{\alpha,G}f$ and $\mathbb{D}_{-,x}^{\alpha,M}f$
+have the same definitions as $\mathbb{D}_{+}^{\alpha,\lambda}f$
+in~\cite[eq.~(23)]{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015}.
+The following result can be shown by a direct application of the properties of the Fourier transform.
+\begin{proposition}
+  Let $1<\alpha\leq 2$, the Fourier transforms of the left- and right-sided
+  Riemann--Liouville tempered derivatives satisfy
+  \begin{equation} \label{defi_fourier_temp}
+  \F\left(\mathbb{D}_{+,x}^{\alpha,G}f(x)\right)=
+    (G+i\xi)^\alpha %- G^\alpha - i\omega\alpha G^{\alpha-1}\big]
+      \hat{f}(\xi),\qquad
+  \F\left(\mathbb{D}_{-,x}^{\alpha,M}f(x)\right)=
+    (M-i\xi)^\alpha %- M^\alpha - i\omega\alpha M^{\alpha-1}\big]
+      \hat{f}(\xi),
+  \end{equation}
+  where $\hat{f}(\xi)$ denotes the Fourier transform of $f(x)$.
+\end{proposition}
+
+
+In order to solve a fractional partial differential equation via a finite difference scheme,
+one may discretize the tempered fractional derivatives by the fractional binomial formula
+and by the Fourier transform on the derivative.
+In such a way, the fractional derivatives can be defined as the limit of
+a tempered fractional difference quotient,
+see~\cite[Theorem~5.1]{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015}.
+One possible approach is the Gr\"unwald--Letnikov formula, see for example~\cite[eq. (2)]{Ref:J:WangK+WangH:jcp:y:2011}
+\begin{theorem}\label{prop:1}
+ If $f(x)$ and its derivatives up to order $n>1+\alpha$ exist and are absolutely integrable, then the Riemann--Liouville tempered fractional derivatives
+\begin{equation} \label{theorem1:derivatives}
+  \D_{+,x}^{\alpha,G}f(x)=\lim_{h\to 0} h^{-\alpha} \Delta_{G}^{\alpha} f(x),
+  \qquad
+  \D_{-,x}^{\alpha,M}f(x)=\lim_{h\to 0} h^{-\alpha} \Delta_{M}^{\alpha} f(x),
+\end{equation}
+ where
+ $$
+  \Delta_{G}^{\alpha} f(x)= \sum^{\infty}_{k=0} w_{k} e^{-khG} f(x-kh),\quad
+  \Delta_{M}^{\alpha} f(x)= \sum^{\infty}_{k=0} w_{k} e^{-khM} f(x+kh),
+ $$
+ with
+ $$
+  w_k:=(-1)^k
+   \begin{pmatrix}
+  \alpha \\
+  k
+ \end{pmatrix}
+  =\frac{(-1)^k \Gamma(1+\alpha)}{k!\Gamma(1+\alpha-k)}.
+ $$
+\end{theorem}
+
+The proof of  Theorem~\ref{prop:1} is very similar to the proof of Theorem 5.1 in \cite{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015},
+and we omit the proof here.
+
+
+\subsection{Derivation of the discretization scheme}
+
+Using the fractional linear multi-step methods \cite{Ref:J:LubichCh:siamjma:y:1986},
+Lubich obtains the $L$-th order ($L \leq 6$) approximations of the $\alpha$-th derivative ($\alpha > 0$)
+or integral ($\alpha < 0$) by the corresponding coefficients of the generating functions $\delta^\alpha(z)$, where
+\begin{equation}\label{generating function}
+ \delta^\alpha(z) =
+   \left(\sum_{i=1}^{L}\frac{1}{i}(1-z)^i\right)^\alpha.
+\end{equation}
+For $\alpha = 1$, the scheme reduces to the classical $(L + 1)$-point backward difference formula.
+For $L = 1$, formula (\ref{generating function}) corresponds to the standard Gr\"unwald
+discretization of $\alpha$-th derivative with first order accuracy.
+Taking $L = 2$, Cuesta, Lubich, and Palencia discussed the convolution quadrature time discretization
+of fractional diffusion-wave equations
+\cite{Ref:J:CuestaE+LubichCh+PalenciaC:mc:y:2006}.
+
+
+The above difference formulas are simple and straightforward
+to be adopted to solve tempered fractional diffusion equations.
+Unfortunately, it has been proven
+to be unstable to solve the tempered FPDE (\ref{fpde})
+using either explicit or any implicit Euler schemes.
+This feature is unlike the usual RL derivatives
+and due to the appearance of exponential terms; see the definitions in (\ref{eq:RL-temper}).
+In order to obtain a stable and consistent numerical method,
+one possible approach is to construct a weighted and shifted difference scheme.
+Sabzikar \emph{et~al.}
+introduced a weighted and shifted finite difference approximation in
+\cite{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015}
+by using Gr\"unwald operators,
+which is first-order accurate for the tempered fractional derivatives.
+To obtain a higher order scheme,
+Chen and Deng~\cite{Ref:J:ChenM+DengW:siamjsc:y:2015} used the weighted and shifted Lubich difference (WSLD) operators
+and proposed a finite difference formula with second-order accuracy in space.
+Their idea might be adopted to construct even higher-order schemes, but the difference formula will have a seemingly too complicated form.
+Instead of this method, we propose a more straight approach with the simple idea,
+an appropriate weighted average of $n$ shifted difference operators will result in a $n$-th order accurate difference formula.
+
+
+
+For the convenience, we denote
+\begin{equation}\label{eq:tfd}
+ \partial^{\alpha,G}_{+,x}V:= \D_{+,x}^{\alpha,G}V-G^\alpha V,\quad
+ \partial^{\alpha,M}_{-,x}V:= \D_{-,x}^{\alpha,M}V-M^\alpha V.
+\end{equation}
+Hence based on the shifted and weighted finite difference formulas given in
+\cite{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015}
+and \cite{Ref:J:ChenM+DengW:siamjsc:y:2015},
+and let $L=2$ in the generating function (\ref{generating function}),
+the fractional derivative terms in (\ref{fpde}) can be approximated via
+\begin{align} \label{temp_partderivative_1}
+\partial^{\alpha,G}_{+,x}V(x,\tau)
+  =&\lim_{h\to 0} h^{-\alpha}
+  \Big[\sum^{\infty}_{k=0} g_{+,p;k} V\big(x-(k-p)h,\tau\big)\nonumber\\
+   &- e^{phG}(\frac{3}{2}-2e^{-hG}+\frac{1}{2}e^{-2hG})^{\alpha}V(x,\tau)\Big],
+\\
+\partial^{\alpha,M}_{-,x}V(x,\tau)
+  =&\lim_{h\to 0} h^{-\alpha}
+  \Big[\sum^{\infty}_{k=0} g_{-,p;k} V\big(x+(k-p)h,\tau\big)\nonumber\\
+   &- e^{phM}(\frac{3}{2}-2e^{-hM}+\frac{1}{2}e^{-2hM})^{\alpha}V(x,\tau)\Big],
+  \label{temp_partderivative_2}
+\end{align}
+where $p$ is an integer,
+\begin{eqnarray}\label{temp_weight}
+ &&g_{+,p;k} = q_{k}e^{-(k-p)hG}, \qquad
+   g_{-,p;k} = q_{k}e^{-(k-p)hM}, \\
+ &&q_{k}=\left(\frac{3}{2}\right)^\alpha \sum_{i=0}^{k}3^{-i} \omega_{i} \omega_{k-i},\nonumber
+\end{eqnarray}
+and
+\[
+\omega_{0}=1,\qquad
+\omega_{1}=-\alpha,\qquad
+\omega_{k}=\left(1-\frac{1+\alpha}{k}\right)\omega_{k-1},\quad k>1.
+\]
+In fact, the coefficients $\omega_{k}$ are the coefficients of the
+power series of the function $(1-z)^\alpha$,
+$$
+(1-z)^\alpha = \sum_{k=0}^{\infty}(-1)^k
+   \begin{pmatrix}
+      \alpha \\
+      k
+   \end{pmatrix}z^k
+   = \sum_{k=0}^{\infty}\omega_k z^k,
+$$
+for all $|z|\leq 1$, and the generating function $\delta^\alpha(z)$ can be recast as
+$$
+ \left(\frac{3}{2}-2z+\frac{1}{2}z^2\right)^\alpha
+  = \left(\frac{3}{2}\right)^\alpha (1-z)^\alpha \left(1-\frac{1}{3}z\right)^\alpha
+  = \sum_{k=0}^{\infty}q_k z^k
+$$
+when $L=2$.
+
+\begin{lemma}[\cite{Ref:J:MeerschaertM+TadjeranC:jcp:y:2004,Ref:J:MeerschaertM+TadjeranC:anm:y:2006,Ref:B:PodlubnyI:apSD:y:1999}]
+  The coefficients $\omega_k$ satisfy the following properties for $1<\alpha\leq 2$,
+  \begin{eqnarray}
+   \left\{
+     \begin{array}{lcl}
+        \omega_{0}=1, \quad \omega_{1}=-\alpha<0,\\
+        1\geq \omega_2\geq \omega_3\geq ...\geq 0,\\
+        \sum^{\infty}_{k=0} \omega_k=0, \quad \sum^{l}_{k=0} \omega_k<0, \quad l\geq 1.
+     \end{array}
+   \right.
+  \end{eqnarray}
+\end{lemma}
+
+\begin{lemma}[\cite{Ref:J:ChenM+DengW:siamjna:y:2014}]
+  The coefficients $q_k$ satisfy the following properties for $1<\alpha< 2$,
+  \begin{eqnarray}
+    && q_0 = \left(\frac{3}{2}\right)^\alpha>0, \qquad\qquad\qquad
+    q_1 = -\left(\frac{3}{2}\right)^\alpha\frac{4\alpha}{3}<0,\nonumber\\
+    && q_2 = \left(\frac{3}{2}\right)^\alpha\frac{\alpha(8\alpha-5)}{9}>0, \qquad
+    q_3 = \left(\frac{3}{2}\right)^\alpha\frac{4\alpha(\alpha-1)(7-8\alpha)}{81}<0, \nonumber\\
+    && q_k >0 \quad \mathrm{for} \quad k>3, \qquad\qquad\quad
+    \sum_{k=0}^{\infty}q_k = 0. \nonumber
+  \end{eqnarray}
+\end{lemma}
+
+Compared the shifted difference formulas and the usual ones,
+we notice that there is just one more multiplicative term, $e^{pGh}$ or $e^{pMh}$, in the shifted formulas.
+Thus it is straightforward to show that the convergence of the shifted difference formulas as the step size
+$h$ tends to zero.
+In addition, when applying the discretization scheme to the shifted fractional operators with $1<\alpha< 2$
+for time dependent problems, the obtained scheme is uniformly stable with first order accuracy,
+\textit{i.e.},
+let
+\begin{align} \label{A_p_1}
+\Delta_{+,p}V(x,\tau) := & h^{-\alpha}
+  \Big[\sum^{\infty}_{k=0} g_{+,p;k} V\big(x-(k-p)h,\tau\big)
+  - e^{phG}\delta^{\alpha}(e^{-hG})V(x,\tau)\Big],
+\\
+\Delta_{-,p}V(x,\tau) := & h^{-\alpha}
+  \Big[\sum^{\infty}_{k=0} g_{-,p;k} V\big(x+(k-p)h,\tau\big)
+   - e^{phM}\delta^{\alpha}(e^{-hM})V(x,\tau)\Big],
+  \label{A_p_2}
+\end{align}
+approximate the fractional terms in (\ref{fpde}), then
+\begin{align}
+\Delta_{+,p}V &= \partial^{\alpha,G}_{+,x}V(x,\tau) + O(h),
+\\
+\Delta_{-,p}V &= \partial^{\alpha,M}_{-,x}V(x,\tau) + O(h).
+\end{align}
+
+
+
+
+\subsection{Fourth order approximations for tempered fractional derivatives}
+
+Inspired by the shifted Lubich operators given in (\ref{temp_partderivative_1}) and (\ref{temp_partderivative_2}),
+we derive the fourth order approximation for the tempered Riemann--Liouville fractional derivatives
+here.
+
+\begin{theorem}\label{theorem_2nd}
+ Let $V\in L^1(\R)$, $\partial^{\alpha+4,G}_{+,x}V$ with $\alpha\in(1,2)$ and its Fourier transform belong to $L^1(\R)$.
+ If we denote the weighted and shifted Lubich difference operator by
+ \begin{equation} \label{Dcal_p}
+   {}_{L}\mathcal{D}_{p}^\alpha V = \sum_{j=1}^{4}\lambda_j \Delta_{+,p_j}V,
+ \end{equation}
+ with
+ $p_j$ being integers, and $p_i\ne p_j$ for $i,j=1,\ldots,4$,
+ and the weights $\lambda_j$ given as
+ \begin{equation}\label{lambda}
+   \lambda_j=\frac{-9\alpha-4\alpha\sum_{i=1,i\neq j}^{4}p_i-6\prod_{i=1,i\neq j}^{4}p_i}
+                  {6\prod_{i=1,i\neq j}^{4}(p_j-p_i)}\quad\mathrm{for}\quad j=1,\ldots,4.
+  \end{equation}
+ Then we have
+ \begin{equation}
+   {}_{L}\mathcal{D}_{p}^\alpha V = \partial^{\alpha,G}_{+,x}V + O(h^4).
+ \end{equation}
+\end{theorem}
+
+\begin{proof}
+  According to the definition of $\Delta_{+,p}$, the weighted and shifted Lubich difference operator
+  has the form as follows
+  \begin{equation}\label{proof_2nd_Dcal}
+    {}_{L}\mathcal{D}_{p}^\alpha V(x) =
+      h^{-\alpha}\sum_{j=1}^{4}\lambda_j
+      \Big(\sum^{\infty}_{k=0} g_{+,p_j;k} V\big(x-(k-p_j)h\big)
+       - e^{p_jhG}\delta^\alpha(e^{-hG})V(x)\Big).
+  \end{equation}
+  Now taking Fourier transform on (\ref{proof_2nd_Dcal}), we have
+  \begin{align}
+    &  \F\left[ {}_{L}\mathcal{D}_{p}^\alpha V(x) \right] \nonumber\\
+    &= h^{-\alpha} \Big[ \sum_{j=1}^{4}\lambda_j
+       \Big(\sum^{\infty}_{k=0}g_{+,p_j;k}e^{-i\xi(k-p_j)h}
+       - e^{p_jhG}\delta^{\alpha}(e^{-hG}) \Big)\Big]\hat{V}(\xi)\nonumber\\
+%    &= h^{-\alpha} \Big[ \sum_{j=1}^{4}\lambda_j e^{i\xi p_j h}\sum^{\infty}_{k=0}g_{+,p_j;k}\big(e^{-i\xi h}\big)^k
+%          \Big] \hat{V}(\xi) \nonumber\\
+    &= h^{-\alpha} \Big[ \sum_{j=1}^{4}\lambda_j
+          \Big(e^{p_jh(G+i\xi)}\big(\frac{3}{2}-2e^{-h(G+i\xi)}+\frac{1}{2}e^{-2h(G+i\xi)}\big)^\alpha \nonumber\\
+    & \quad  -e^{p_jhG}\big(\frac{3}{2}-2e^{-hG}+\frac{1}{2}e^{-2hG}\big)^\alpha \Big)\Big] \hat{V}(\xi) \nonumber\\
+    &=  \Big[\sum_{j=1}^{4}\lambda_j \big((G+i\xi)^\alpha-G^\alpha\big)
+            + h\sum_{j=1}^{4}\lambda_jp_j\big((G+i\xi)^{\alpha+1}-G^{\alpha+1}\big) \nonumber\\
+    & \quad + \frac{1}{6}h^2\sum_{j=1}^{4}\lambda_j(3p_j^2-2\alpha)\big((G+i\xi)^{\alpha+2}-G^{\alpha+2}\big) \nonumber\\
+    & \quad + \frac{1}{12}h^3\sum_{j=1}^{4}\lambda_j(2p_j^3-4\alpha p_j+3\alpha)\big((G+i\xi)^{\alpha+3}-G^{\alpha+3}\big)
+            + O(h^4)\Big] \hat{V}(\xi). \nonumber
+  \end{align}
+  In order to get a fourth order accuracy, the coefficients $\lambda_j$'s should satisfy the following conditions
+  \begin{eqnarray}
+   \left\{
+     \begin{array}{lcl}
+        \sum_{j=1}^{4}\lambda_j = 1,\qquad \sum_{j=1}^{4}\lambda_jp_j = 0,\\
+        \frac{1}{6}\sum_{j=1}^{4}\lambda_j(3p_j^2-2\alpha) = 0,\\
+        \frac{1}{12}\sum_{j=1}^{4}\lambda_j(2p_j^3-4\alpha p_j+3\alpha) = 0,
+     \end{array}
+   \right.
+  \end{eqnarray}
+  which imply that
+  \begin{equation}\label{lambda2}
+   \lambda_j=\frac{-9\alpha-4\alpha\sum_{i=1,i\neq j}^{4}p_i-6\prod_{i=1,i\neq j}^{4}p_i}
+                  {6\prod_{i=1,i\neq j}^{4}(p_j-p_i)}\quad\mathrm{for}\quad j=1,\ldots,4.
+  \end{equation}
+  Now we let $\hat{\phi}(\xi)=\F\left[ {}_{L}\mathcal{D}_{p}^\alpha V(x) \right]-\F\left[\partial^{\alpha,G}_{+,x}V(x)\right]$,
+  then there exists
+  $$
+   |\hat{\phi}(\xi)| \leq Ch^4|i\xi|^{\alpha+4}|\hat{V}(\xi)|,
+  $$
+  with $C$ being some positive constant.
+  Since $\F\left[\partial^{\alpha+4,G}_{+,x}V(x)\right]\in L^1(\R)$, we obtain
+  \begin{align}
+   |{}_{L}\mathcal{D}_{p}^\alpha V(x) - \partial^{\alpha,G}_{+,x}V(x)| = |\phi|
+     &\leq \frac{1}{2\pi}\int_{\R}|\hat{\phi}(\xi)| d\omega\nonumber\\
+     &\leq C\left\|\F\left[\partial^{\alpha+4,G}_{+,x}V(x)\right]\right\|_{L_1}h^4 \nonumber\\
+     &= O(h^4). \nonumber
+  \end{align}
+  %It is easy to check that the role of $p$ and $q$ is symmetric, i.e., ${}_{L}\mathcal{D}_{p,q}^\alpha V={}_{L}\mathcal{D}_{q,p}^\alpha V$.
+\end{proof}
+
+\begin{remark}
+ Applying the similar method used by Theorem \ref{theorem_2nd}, we can write the
+ tempered right
+ Riemann--Liouville fractional derivative as
+ \begin{equation} \label{Dcal_n}
+   {}_{R}\mathcal{D}_{p}^\alpha V(x)
+     = \sum_{j=1}^{4}\lambda_j \Delta_{-,p_j}V
+     = \partial^{\alpha,M}_{-,x}V(x) + O(h^4)
+ \end{equation}
+ uniformly for $x\in\R$ under the conditions $V\in L^1(\R)$, $\partial^{\alpha+4,M}_{-,x}V$ with $\alpha\in(1,2)$
+ and its Fourier transform belong to $L^1(\R)$, for any integers $p_j$.
+\end{remark}
+
+
+
+In addition, for the option pricing problem, the boundary conditions are usually given by
+\[
+\lim_{x\to-\infty}V(x,\tau) = K;\qquad
+\lim_{x\to\infty}V(x,\tau) = 0,
+\qquad\text{for a put option},
+\]
+or
+\[
+\lim_{x\to-\infty}V(x,\tau) = 0;\qquad
+V(x,\tau)\sim e^x-K\quad \text{as $x\to\infty$},
+\qquad\text{for a call option}.
+\]
+Here, $K$ denotes the strike price.
+In the present paper, we shall consider a European put option for illustration,
+and the problem of a call option can be solved in a similar way.
+
+For the consideration of the approximation method we used in the following part,
+we shall truncate the unbounded domain of $x$ into a bounded one, $x_L\le x\le x_R$.
+Here we choose a relatively large $x_L$ and $x_R$,
+and set
+\[
+\begin{aligned}
+&V(x,\tau)=K,\quad&\text{for $x\leq x_L$ and $0\leq \tau\leq T$},
+\\
+&V(x,\tau)=0,\quad&\text{for $x\geq x_R$ and $0\leq \tau\leq T$},
+\end{aligned}
+\]
+where $T$ denotes the expiry date.
+Assume we use $N+1$ nodes for $x$ and $J+1$ nodes for $\tau$,
+\[
+x_n = x_L+nh,\quad h=\frac{x_R-x_L}{N},
+\qquad 0\leq n\leq N,
+\]
+\[
+\tau_j = j\Delta\tau,\quad \Delta\tau=\frac{T}{J},
+\qquad 0\leq j \leq J.
+\]
+Let $V_n^j \approx V(x_n,\tau_j)$ denote the approximate value in a difference scheme.
+Thus, for the fractional derivative terms in equation (\ref{fpde}),
+we have the following finite difference approximation
+with fourth order accuracy
+\begin{align}
+ \partial^{\alpha,G}_{+,x}V + \partial^{\alpha,M}_{-,x}V
+    &= \delta^{\alpha}_{x}V + O(h^4) \nonumber\\
+    &:= \sum_{j=1}^{4}\lambda_j \Delta_{+,p_j}V + \sum_{j=1}^{4}\lambda_j \Delta_{-,p_j}V + O(h^4)
+%    \nonumber\\
+%    &\approx h^{-\alpha}\Big[\sum_{j=1}^{4}\lambda_j \Big(\sum^{\infty}_{k=0}g_{+,p_j;k}V_{n-k+p_j}
+%     - e^{p_jhG}\delta^{\alpha}(e^{-hG})V_n\Big) \nonumber\\
+%    &+\sum_{j=1}^{4}\lambda_j \Big(\sum^{\infty}_{k=0}g_{-,p_j;k}V_{n+k-p_j}
+%     - e^{p_jhM}\delta^{\alpha}(e^{-hM})V_n\Big)\Big],
+ \label{discrete_2ndorder_frac_operator}
+\end{align}
+where $\lambda_j$ are given in (\ref{lambda}),
+and we here let $L = 2$ for the generating function.
+Here, the notation $\delta^{\alpha}_{x}$ denotes the weighted and shifted difference operator.  
+
+
+For the FPDE (\ref{fpde}),
+we shall use the Crank--Nicolson scheme for time discretization
+in the following subsection.
+For the first order derivative term $V_x$ (the advection term),
+the traditional way for discretization is to use the upwind scheme:
+taking into account the sign of its coefficient,
+by a forward collocation derivative if the coefficient is positive,
+or by a backward collocation derivative if it is negative.
+In the present work, we shall use an alternative approach for the discretization,
+the method of characteristics, in which one incorporates
+the first order spatial derivative into the time derivative.
+
+
+\subsection{The method of characteristics}\label{sec:1d_2nd}
+Based on the difference formulas introduced in the previous section, 
+we shall propose a difference scheme for Eq. (\ref{fpde})
+by adopting the idea of the fast characteristic finite difference (FCFD)
+method developed in~\cite{Ref:J:WangK+WangH:awr:y:2011}.
+
+
+If we let $\psi=\sqrt{1+b^2}$,
+then the characteristic lines for the advection operator $\partial_\tau-b\partial_x$
+are parameterized as $\big(x(s),\tau(s)\big)=(-bs+\mathrm{const.},s)/\psi$.
+So along a characteristic line $\big(x(s),\tau(s)\big)$
+we have
+\[
+\psi\frac{{\di}}{{\di}s}V(x(s),\tau(s)) = \frac{\partial V}{\partial\tau}-b\frac{\partial V}{\partial x}.
+\]
+Hence the FPDE (\ref{fpde}) can be written as
+\begin{eqnarray}\label{new_fpde_1}
+\psi\frac{\di V(x,\tau)}{\di s} =
+  d \left(\partial^{\alpha,G}_{+,x}V + \partial^{\alpha,M}_{-,x}V \right)
+ % +\frac{\eta^2}{2}\frac{\partial^2 V(x,\tau)}{\partial x^2}%\nonumber\\
+  -rV(x,\tau).\nonumber
+\end{eqnarray}
+Next, we consider to define a backward characteristic tracking by using $u(\tau;x,\tau^j)=x+b(\tau^j-\tau)$.
+Thus the derivative is approximated by a backward difference quotient along $u(\tau;x,\tau^{j+1})$ as
+$$
+ \psi\frac{\di V(x,\tau^{j+1})}{\di s}
+ \approx
+   \frac{V(x,\tau^{j+1})-V(\overline{x},\tau^{j})}{\Delta \tau},
+$$
+where $\overline{x}=u(\tau^{j};x,\tau^{j+1})=x+b(\tau^{j+1}-\tau^{j})=x+b\Delta\tau$.
+
+Denote $\overline{V}_{n}^{j}:=V(\overline{x}_n,\tau^j)$,
+then by applying the shifted finite difference formulas in
+\cite{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015},
+the characteristic finite difference scheme can be formulated as follows
+\begin{eqnarray}\label{new_fpde_2}
+\frac{V^{j+1}_n-\overline{V}^{j}_n}{\Delta \tau} =
+  \frac{1}{2} (d \,\delta^{\alpha}_{x} - r)(V_n^{j+1}+\overline{V}_n^{j}),
+\end{eqnarray}
+where the weighted and shifted difference operator $\delta^{\alpha}_{x}$ is given in (\ref{discrete_2ndorder_frac_operator}).  
+In the implementation we shall use an interpolation to obtain the values of $\overline{V}_n^{j}$'s,
+and to keep the fourth order accuracy, we use the cubic spline for the interpolation.
+The above scheme can be put into a matrix form
+\begin{equation}\label{matrix_eq1}
+  \left(I-\frac{\Delta\tau}{2} \mathcal{A}\right)V^{j+1}
+  = \left(I+ \frac{\Delta\tau}{2} \mathcal{A}\right) \overline{V}^j + \Delta \tau B,
+\end{equation}
+where
+\[
+ \overline{V}^j=\big(\overline{V}_{1}^{j}, \overline{V}_{2}^{j},\ldots,\overline{V}_{N-1}^{j}\big)^{T}
+\]
+is the shifted solution vector in the $j$-th time level;
+and
+\begin{equation}\label{eq:calA}
+\mathcal{A}= dA-rI
+\end{equation}
+with $I$ being the identity matrix, and
+\begin{equation}\label{matrix_A_1D}
+ A = A_{+} + A_{-} = \sum_{k=1}^{4}\lambda_k A_{+,p_k}+\sum_{k=1}^{4}\lambda_k A_{-,p_k},
+\end{equation}
+with
+\begin{equation}\label{matrix_A+}
+{
+\begin{array}{ll} \hspace{-0.22in}
+ A_{+,p} = \left[
+  \begin{array}{cccccccc}
+     g_{+;p} &  g_{+;p-1}  &   \ldots  &   g_{+;0} &          &           &           &           \\%[4pt]
+   g_{+;p+1} &    g_{+;p}  & g_{+;p-1} &   \ldots  &  g_{+;0} &           &           &           \\%[4pt]
+   g_{+;p+2} &  g_{+;p+1}  &   g_{+;p} & g_{+;p-1} &   \ldots &   g_{+;0} &           &           \\%[4pt]
+     \vdots  &    \ddots   &   \ddots  &   \ddots  &   \ddots &   \ldots  &   \ddots  &           \\%[4pt]
+   g_{+;N-2} &    \ldots   &   \ddots  & g_{+;p+1} &  g_{+;p} & g_{+;p-1} &   \ldots  &   g_{+;0} \\%[4pt]
+     \vdots  &    \ddots   &   \ldots  &   \ddots  &   \ddots &   \ddots  &   \ddots  &    \vdots \\%[4pt]
+ g_{+;p+N-3} &    \ldots   &   \ddots  &   \ldots  &   \ddots & g_{+;p+1} &   g_{+;p} & g_{+;p-1} \\%[4pt]
+ g_{+;p+N-2} & g_{+;p+N-3} &   \ldots  & g_{+;N-2} &   \ldots & g_{+;p+2} & g_{+;p+1} &   g_{+;p}
+  \end{array}\right],
+\end{array}
+}
+\end{equation}
+when we let $L=2$ in the generating function (\ref{generating function}),
+and
+\begin{equation}\label{matrix_A-}
+\begin{array}{ll} \hspace{-0.22in}
+ A_{-,p} = \left[
+  \begin{array}{cccccccc}
+     g_{-;p} &  g_{-;p+1}  & g_{-;p+2} &   \ldots  & g_{-;N-2} &  \ldots   & g_{-;p+N-3} & g_{-;p+N-2} \\%[4pt]
+   g_{-;p-1} &    g_{-;p}  & g_{-;p+1} &   \ddots  &   \vdots  &  \ddots   &   \vdots    & g_{-;p+N-3} \\%[4pt]
+     \vdots  &  g_{-;p-1}  &   g_{-;p} &   \ddots  &   \ddots  &  \vdots   &   \ddots    &   \vdots    \\%[4pt]
+     g_{-;0} &    \vdots   & g_{-;p-1} &   \ddots  & g_{-;p+1} &  \ddots   &   \vdots    &   g_{-;N-2} \\%[4pt]
+             &    g_{-;0}  &   \vdots  &   \ddots  &   g_{-;p} &  \ddots   &   \ddots    &   \vdots    \\%[4pt]
+             &             &   g_{-;0} &   \vdots  & g_{-;p-1} &  \ddots   &  g_{-;p+1}  &   g_{-;p+2} \\%[4pt]
+             &             &           &   \ddots  &   \vdots  &  \ddots   &    g_{-;p}  &   g_{-;p+1} \\%[4pt]
+             &             &           &           &   g_{-;0} &  \ldots   &  g_{-;p-1}  &     g_{-;p}
+  \end{array}\right].
+\end{array}
+\end{equation}
+The boundary value
+\[
+B = (B_1,B_2,\cdots,B_{N-1})^T
+\]
+comes from the artificial boundary condition $V(x,\tau)=K$ for $x\leq x_0$,
+which has the form
+\[
+\begin{aligned}
+B_n=&d\sum_{j=1}^4\lambda_j \sum_{k=n+p_j}^{\infty}g_{+,p_j;k}K
+\\
+=&-dK\sum_{j=1}^4\lambda_j \sum_{k=0}^{n+p_j-1}g_{+,p_j;k}\,.
+\end{aligned}
+\]
+Here we have made use of the fact that
+\[
+\sum_{k=0}^{\infty}g_{+,p_j;k}=0.
+\]
+
+
+
+
+\subsection{Fourth-order time discretization scheme}\label{sec:1d_4th}
+
+In the CN scheme, we have a second-order accuracy for the time discretization
+and fourth-order accuracy in space direction.
+Hence, one usually chooses $J=N^2$ so that the truncation errors
+from the space and time discretizations are about the same manganite.
+This would require $N^2$ times of solving the toeplitz linear system,
+and could be very time-consuming when having a relatively large $N$.
+In order to reduce the computational complexity
+and to save the computing time,
+a higher order discretization in time direction is needed.
+Typically, a fourth-order difference formula for the time derivative requires $J=N$,
+so that the truncation errors from time and space approximations are comparable.
+One possible approach is to apply Richardson extrapolation on the CN schemes
+with two different time size $\Delta\tau$ and $\frac12\Delta\tau$
+in each time iteration.
+Unfortunately, this scheme is not stable due to the feature of the extrapolation.
+
+In order to have a stable scheme with fourth-order accuracy in time,
+we shall propose a fourth-order backward difference formula
+for the first-order time derivative,
+which reads
+\[
+ \frac{\partial u^j}{\partial \tau}
+   = \frac{1}{\Delta\tau}
+     \left[\frac{25}{12}u^j - 4u^{j-1}+3u^{j-2} - \frac{4}{3}u^{j-3} + \frac14 u^{j-4}\right],
+\]
+where $u^j$ stands for the value of $u$ at $j$-th time level.
+Moreover, when using the method of characteristics for equation (\ref{fpde}),
+the values of $V^{j-1},\,V^{j-2},\,V^{j-3}$ and $V^{j-4}$ should be computed
+along the characteristic lines. Hence, the scheme has the form
+\begin{equation}
+ \frac{1}{\Delta\tau}
+ \left[\frac{25}{12}V^j_n - 4 \overline{V}^{j-1}_n + 3 \overline{V}^{j-2}_n
+      - \frac{4}{3}\overline{V}^{j-3}_n + \frac14 \overline{V}^{j-4}_n \right]
+  = (d \,\delta^{\alpha}_{x} - r)V^j_n,
+\end{equation}
+with the notations understood as
+\begin{equation}
+\begin{aligned}
+&\overline{V}^{j-1}_n= V(x_n+b\Delta\tau,\tau_{j-1}),
+\quad
+\overline{V}^{j-2}_n= V(x_n+2b\Delta\tau,\tau_{j-2}),
+\\
+&\overline{V}^{j-3}_n= V(x_n+3b\Delta\tau,\tau_{j-3}),
+\quad
+\overline{V}^{j-4}_n= V(x_n+4b\Delta\tau,\tau_{j-4}).
+\end{aligned}
+\end{equation}
+
+As in the previous section, we shall truncate the difference operator $\delta_x^\alpha$,
+and the matrix form of the difference scheme can be expressed as
+\begin{equation}\label{4thbwEuler}
+ \left(\frac{25}{12}I-\Delta\tau\mathcal{A}\right)V^j
+  = \Delta\tau
+    \left[4\overline{V}^{j-1} - 3\overline{V}^{j-2}
+          + \frac{4}{3}\overline{V}^{j-3} - \frac14\overline{V}^{j-4}\right]
+    +\Delta\tau B,
+\end{equation}
+where $B$ stores the boundary values coming from the truncation
+of $\delta_x^\alpha V^j$ as previously in the CN scheme.
+
+It is worth to mention that, in this fourth order backward scheme,
+we use the values of $V$ at four previous time levels,
+and we need the initial values of $V^0$, $V^1$, $V^2$, $V^3$ to start the time iteration.
+The value of $V^0$ is given as the initial condition,
+and we have to compute the remaining three time level values
+with an accuracy of $O(\Delta\tau^4+h^4)$.
+Here, we adopt the idea of Richardson extrapolation on the CN scheme
+to obtain these three values.
+Since the extrapolation are only used for three time steps,
+the stability of the extrapolation will not be an issue.
+
+
+
+
+
+\subsection{Convergence and stability}
+
+We first show the following properties of the matrix $A$ defined in eq.~(\ref{matrix_A_1D}).
+\begin{theorem}\label{thm:A}
+Let $1<\alpha<2$ and let $A$ be given in (\ref{matrix_A_1D}) with $(p_1,p_2,p_3,p_4)=(1,-1,2,-2)$.
+Suppose that $hG<0.2$ and $hM<0.2$.
+Then all the eigenvalue $\mu$'s of $A$ have negative real parts.
+Moreover, the matrices $A$ and $A^T$ are negative definite.
+\end{theorem}
+
+\begin{proof}
+Along the same lines as in~\cite[\S 2.2]{Ref:J:ChenM+DengW:siamjna:y:2014},
+we take the Hermitian counterpart of matrix $A$ as $H=\frac{A+A^T}{2}$,
+and consider the generating function of $H$,
+$f(x,\alpha)$, which has the form
+\[
+f(x,\alpha)=\sum_{j=1}^{4}\lambda_j g(x,\alpha,Gh,p_j)+\sum_{j=1}^{4}\lambda_j g(x,\alpha,Mh,p_j),
+\]
+where the $\lambda_j$'s are given in (\ref{lambda}) and
+the function $g$ is given by
+\[
+\begin{aligned}
+&g(x,\alpha,\gamma,p)
+\\
+%=&e^{p\gamma}
+%\left\{
+%\Re \left[e^{ipx}\left(\frac32-2e^{-\gamma-ix}+\frac12e^{-2\gamma-2ix}\right)^\alpha\right]
+%- \left(\frac32-2e^{-\gamma}+\frac12e^{-2\gamma}\right)^\alpha
+%\right\}
+%\\
+=&\left(\frac{3}{2}\right)^\alpha e^{p\gamma}
+\left\{
+\left(1+e^{-2\gamma}-2e^{-\gamma}\cos x \right)^{\frac{\alpha}{2}}
+\left(1+\frac{e^{-2\gamma}}{9}-\frac{2e^{-\gamma}}3\cos x \right)^{\frac{\alpha}{2}}
+\cos\left(\alpha\theta+px\right)\right.
+\\
+&\left.
+- \left(1-e^{-\gamma}\right)^\alpha \left(1-\frac13e^{-\gamma}\right)^\alpha
+\right\}
+\end{aligned}
+\]
+with
+\[
+\theta:=\theta(x)
+=\arctan\frac{e^{-\gamma}\sin{x}}{1-e^{-\gamma}\cos{x}}
++\arctan\frac{e^{-\gamma}\sin{x}}{3-e^{-\gamma}\cos{x}}.
+\]
+We can verify that $f(x,\alpha)\leq0$ for $0\leq x\leq\pi$ and $1<\alpha<2$ when $\gamma<0.2$;
+see Fig.~\ref{fig:1}.
+Recall that $f(x,\alpha)$ is a $2\pi$-periodic and even function, thus we have
+\[
+f(x,\alpha)\leq0,\qquad \text{for $x\in\mathbb R$ and $1<\alpha<2$}.
+\]
+By Lemma 2.7 and Lemma 2.9 in~\cite[\S 2.2]{Ref:J:ChenM+DengW:siamjna:y:2014},
+all the eigenvalues of $A$ have negative real part.
+Then the matrices $A$ and $A^T$ are negative definite follows from Lemma 2.6 in~\cite[\S 2.2]{Ref:J:ChenM+DengW:siamjna:y:2014}.
+\end{proof}
+
+
+\begin{figure}[htbp!]
+\centering
+\includegraphics[width=\textwidth]{fneg.pdf}
+\caption{$f(x,\alpha)$ for $(p_1,p_2,p_3,p_4)=(1,-1,2,-2)$ with different values of $\gamma$.}
+\label{fig:1}
+\end{figure}
+
+The difference schemes proposed above are stable and
+convergent with fourth order in space and second/fourth order in time.
+The proofs of these results follow the same lines as in~\cite[\S 4]{Ref:J:ChenM+DengW:siamjna:y:2014},
+and hence we only state the results below.
+
+The method of Chen and Deng~\cite{Ref:J:ChenM+DengW:siamjna:y:2014} 
+have a fourth-order accuracy in space and second-order accuracy in time. 
+They obtain the fourth-order accuracy in a successive manner, 
+namely a second-order accuracy is obtained by taking a weighted average of two distinct weighted Lubich's formulae, 
+and then a third-order accuracy can be obtained by taking a weighted average of two second-order formulae, 
+and a fourth-order formula is derived as a weighted average of two third-order formulae, 
+in such a way one can obtain higher and higher order difference formulas recursively. 
+A notable difference between the method in the present paper and Chen--Deng's method~\cite{Ref:J:ChenM+DengW:siamjna:y:2014}, 
+is that we directly take the weighted average of $n$ distinct weighted Lubich's formulae to achieve $n$-th order difference formula, 
+while Chen--Deng's method requires $2^{n-1}$ distinct weighted Lubich's formulae to achieve the same goal.     
+
+
+
+
+\begin{theorem}[CN scheme]
+Let $(p_1,p_2,p_3,p_4)=(1,-1,2,-2)$, $1<\alpha<2$.
+Then,
+
+(i) The scheme of solving the space tempered fractional diffusion equation proposed in (\ref{matrix_eq1})
+is stable under the conditions $hG<0.2$ and $hM<0.2$.
+
+(ii) There exists a positive constant $C$ such that
+\[
+\|V(x_n,\tau_j)-V_n^j\|\leq C((\Delta\tau)^2+h^4),
+\]
+where $V(x_n,\tau_j)$ is the exact solution of (\ref{fpde}) and
+$V_n^j$ is the solution of the finite difference scheme (\ref{matrix_eq1}).
+\end{theorem}
+
+
+\begin{theorem}[Fourth order backward Euler scheme]
+Let $1<\alpha<2$ and let $(p_1,p_2,p_3,p_4)=(1,-1,2,-2)$.
+Then,
+
+(i) The scheme of solving the space tempered fractional diffusion equation proposed in (\ref{4thbwEuler})
+is stable under the conditions $hG<0.2$, $hM<0.2$ and $\Delta \tau < 25/103$.
+
+(ii) There exists a positive constant $C$ such that
+\[
+\|V(x_n,\tau_j)-V_n^j\|\leq C((\Delta\tau)^4+h^4),
+\]
+where $V(x_n,\tau_j)$ is the exact solution of (\ref{fpde}) and
+$V_n^j$ is the solution of the finite difference scheme (\ref{4thbwEuler}).
+\end{theorem}
+
+Notice that there is one more but mere requirement
+to ensure the stability of the fourth order backward Euler scheme (\ref{4thbwEuler}),
+namely, $\Delta\tau<25/103$. The reason is as follows.
+
+Let $\varepsilon^j=(\varepsilon_1^j,\cdots,\varepsilon_{N-1}^j)$
+be the vector of errors of the scheme (\ref{4thbwEuler}) at the $j$-th time level.
+Then the perturbation equation corresponding to (\ref{4thbwEuler}) is
+\[
+\left(\frac{25}{12}I-\Delta\tau\mathcal{A}\right)\varepsilon^j
+  = \Delta\tau
+    \left[4\varepsilon^{j-1} - 3\varepsilon^{j-2}
+          + \frac{4}{3}\varepsilon^{j-3} - \frac14\varepsilon^{j-4}\right],
+\]
+which implies that
+\[
+\|\varepsilon^j\|
+\leq
+\frac{(4+3+\frac{4}{3}+\frac14)\Delta\tau}
+{\|\left(\frac{25}{12}I-\Delta\tau\mathcal{A}\right)\|}
+\max_{1\leq \ell\leq 4}\{\|\varepsilon^{j-\ell}\|\}.
+\]
+When $hG<0.2$ and $hM<0.2$, it follows Theorem~\ref{thm:A} that
+all eigenvalues of $A$ have negative real parts, and
+so are the eigenvalues of $\mathcal{A}$, due to equation~(\ref{eq:calA})
+and the fact that $d>0$ and $r>0$.
+Then
+\[
+\frac{(4+3+\frac{4}{3}+\frac14)\Delta\tau}
+{\|\left(\frac{25}{12}I-\Delta\tau\mathcal{A}\right)\|}
+\leq
+\frac{\frac{103}{12}}{\frac{25}{12}}\Delta\tau
+=\frac{103}{25}\Delta\tau.
+\]
+To make the scheme (\ref{4thbwEuler}) stable,
+it suffices to have
+$\frac{103}{25}\Delta\tau<1$, or equivalently, $\Delta\tau<25/103$.
+
+
+\section{Fast computation for multi-asset options}
+
+\subsection{The multi-variate model}
+
+In order to price a multi-asset option,
+such as a rainbow option or a basket option,
+we may assume each asset
+follows a 1-D L\'{e}vy process,
+and the correlation between the assets should be taken into consideration
+at the same time.
+Hence, the asset prices can be regarded as multi-dimensional tempered L\'{e}vy processes.
+In what follows,
+we shall use the idea of linear combination to formulate a multivariate model,
+see Sato \cite[pp.~65--66]{Ref:B:SatoK:cupC:y:1999}, Deelstra and Petkovic~\cite{Ref:J:DeelstraG+PetkovicA:wp:y:2010}.
+
+In a previous work, we have derived the FPDE of the two-dimensional CGMY process by using the linear combination method,
+see \cite{Ref:J:GuoX+LiYT:wp:y:2017}.
+For the sake of convenience, we denote the spatial variables as $(x,y)$, and the fractional derivatives as
+\begin{eqnarray}
+&& \mathbb{D}_{+,x}^{\alpha_1,G_{\!_{1}}}V
+     :=e^{-G_{\!_{1}}x}{}_{-\infty}D_{x}^{\alpha_1} \big(e^{G_{\!_{1}}x}V\big), \qquad
+   \mathbb{D}_{-,x}^{\alpha_1,M_{\!_{1}}}V
+     :=e^{M_{\!_{1}}x}{}_{x}D_{\infty}^{\alpha_1} \big(e^{-M_{\!_{1}}x}V\big),\nonumber\\
+&& \mathbb{D}_{+,y}^{\alpha_2,G_{\!_{2}}}V
+     :=e^{-G_{\!_{2}}y}{}_{-\infty}D_{y}^{\alpha_2} \big(e^{G_{\!_{2}}y}V\big),   \qquad
+   \mathbb{D}_{-,y}^{\alpha_2,M_{\!_{2}}}V
+     :=e^{M_{\!_{2}}y}{}_{y}D_{\infty}^{\alpha_2} \big(e^{-M_{\!_{2}}y}V\big),\nonumber
+\end{eqnarray}
+with $\alpha_i$ be the fractional order, $1<\alpha_i<2$, and $C_i>0$, $G_i \geq 0$, $M_i \geq 0$, for $i=1,2$.
+Then the pricing equation has the form
+\begin{eqnarray}\label{fpde_2d}
+\frac{\partial V}{\partial \tau}&=&
+ b_1\frac{\partial V}{\partial x}
+ +b_2\frac{\partial V}{\partial y}-rV\\
+&& +d_1\Big[\mathbb{D}_{+,x}^{\alpha_1,G_{1}}V + \mathbb{D}_{-,x}^{\alpha_1,M_{1}}V
+   -\big(G_1^{\alpha_1}+M_1^{\alpha_1}\big)V\Big] \nonumber\\
+&& +d_2\Big[\mathbb{D}_{+,y}^{\alpha_2,G_{2}}V + \mathbb{D}_{-,y}^{\alpha_2,M_{2}}V
+   -\big(G_2^{\alpha_2}+M_2^{\alpha_2}\big)V\Big], \nonumber
+\end{eqnarray}
+where $d_i=C_i\Gamma(-\alpha_i)$, $b_i=r-q_i-\upsilon_i$ with
+$\mathbf{\upsilon}=\Psi(-\i,-\i)$
+being the convexity adjustments,
+and $\Psi$ is the characteristic exponent of a 2-D CGMY process. 
+A brief explanation of the governing FPDE (\ref{fpde_2d}) is given in Appendix, 
+and for the detailed derivation, we refer the reader to~\cite{Ref:J:GuoX+LiYT:wp:y:2017}.
+
+The boundary conditions of the multi-variate option depends on the option style.
+For instance, a basket put option consisting $a_1$ shares of stock $S_1$
+and $a_2$ shares of stock $S_2$, with $S_1=e^x$ and $S_2=e^y$,
+satisfies the following conditions
+\begin{align}
+ &\lim_{x\to -\infty}V(x,y,\tau)= K, \quad \lim_{x\to \infty}V(x,y,\tau)= 0,\\
+ &\lim_{y\to -\infty}V(x,y,\tau)= K, \quad \lim_{y\to \infty}V(x,y,\tau)= 0,\nonumber\\
+ &V(x,y,0)=\max\{K-(a_1e^x+a_2e^y),~0\}.\nonumber
+\end{align}
+Here, $K$ is the strike price of the two-asset basket option.
+
+In order to use finite difference method to solve equation (\ref{fpde_2d}),
+we need to truncate the unbounded domain of $x$ and $y$ into a bounded, suitably large domain,
+say $(x_L,x_R)\times(y_L,y_R)$.
+Now the boundary conditions at the truncated boundary are given by
+\begin{align}
+V(x_L,y,\tau)= K, \quad V(x_R,y,\tau)=0,\\
+V(x,y_L,\tau)= K, \quad V(x,y_R,\tau)=0.\nonumber
+\end{align}
+Suppose we use $\N+1$ nodes for $x$, $\M+1$ nodes for $y$, and $\J+1$ nodes for $\tau$,
+with
+\[
+\begin{aligned}
+&x_n = x_L+nh_{1},\quad
+&h_1=\frac{x_{R}-x_{L}}{\N},
+\qquad
+&0\leq n\leq \N,
+\\
+&y_m = y_L+mh_{2},\quad
+&h_2=\frac{y_R-y_L}{\M},
+\qquad
+&0\leq m\leq \M,
+\\
+&\tau_j = j\Delta\tau,\quad
+&\Delta\tau=\frac{T}{\J},
+\qquad
+&0\leq j \leq \J.
+\end{aligned}
+\]
+Let $V_{n,m}^j \approx V(x_{n},y_{m},\tau_j)$ denote the approximate value.
+Now we may consider to use the same discretization scheme given in Section~2 to approximate the
+fractional derivatives in $x$ and $y$ respectively, which are
+\begin{eqnarray}
+ \partial^{\alpha_1}_{x}V &:=&
+        \partial^{\alpha_1,G_1}_{+,x}V + \partial^{\alpha_1,M_1}_{-,x}V   \nonumber\\
+    &=& \mathbb{D}_{+,x}^{\alpha_1,G_{1}}V + \mathbb{D}_{-,x}^{\alpha_1,M_{1}}V
+        -\big(G_1^{\alpha_1}+M_1^{\alpha_1}\big)V \nonumber
+\end{eqnarray}
+and
+\begin{eqnarray}
+ \partial^{\alpha_2}_{y}V &:=&
+        \partial^{\alpha_2,G_2}_{+,x}V + \partial^{\alpha_2,M_2}_{-,x}V \nonumber\\
+    &=& \mathbb{D}_{+,y}^{\alpha_2,G_{2}}V + \mathbb{D}_{-,y}^{\alpha_2,M_{2}}V
+         -\big(G_2^{\alpha_2}+M_2^{\alpha_2}\big)V. \nonumber
+\end{eqnarray}
+Then at the master point $(x_n,y_m,\tau_j)$,
+the fractional terms in equation (\ref{fpde_2d}) can be approximated by
+\begin{eqnarray}
+ d_1\partial^{\alpha_1}_{x}V + d_2\partial^{\alpha_2}_{y}V
+&=&  d_1 \left[\sum_{j=1}^{4}\lambda_j \,\Delta_{+,p_j}^{G_1,x}V
+             + \sum_{j=1}^{4}\lambda_j \,\Delta_{-,p_j}^{M_1,x}V\right]\nonumber\\
+&& + d_2 \left[\sum_{j=1}^{4}\lambda_j \,\Delta_{+,p_j}^{G_2,y}V
+             + \sum_{j=1}^{4}\lambda_j \,\Delta_{-,p_j}^{M_2,y}V\right]+ O(h^4)\nonumber\\
+&:=& d_1\delta_x^{\alpha_1}V+d_2\delta_y^{\alpha_2}V+O(h^4).
+\label{eq:fracdelta}
+\end{eqnarray}
+%where $d=(d_1,~d_2)'$.
+
+Unfortunately, if we simply apply a forward or backward finite difference scheme
+for the discretization of FPDE (\ref{fpde_2d}),
+it often results in a linear system of order $(\M\N)\times(\M\N)$
+at each time step, which is very time-consuming.
+In order to reduce the computational complexity,
+and achieve a $O(h^4+(\Delta\tau)^2)$ accuracy,
+one possible approach is to adopt the Crank--Nicolson alternating direction implicit (CN-ADI) method
+(\cite{Ref:J:GeiserJ:nmtma:y:2008,Ref:J:ZhangQ+ZhangC+WangL:jcam:y:2016})
+for discretization, which we shall address in the following subsection.
+\subsection{Implementation of the CN-ADI algorithm}
+
+The CN-ADI method used here is a time-splitting method.
+To be more specific, we shall split the two-dimensional problem
+into two one-dimensional problems,
+and then solving the split problems by the tri-diagonal matrix algorithm.
+The CN-ADI scheme can keep the computational accuracy of the original scheme,
+which is second-order accurate in time and fourth-order accurate in space.
+
+Besides, we shall use the method of characteristics
+for the discretization of the first-order derivative terms.
+The characteristic lines for the advection operator
+are parameterized as
+$(x(s),y(s),\tau(s))=(-b_1s+c_1,-b_2 s+c_2,s)/\psi$
+with $c_1,\,c_2$ being constants
+and $\psi=\sqrt{1+b_1^2+b_2^2}$.
+So along a characteristic line $\big(x(s),y(s),\tau(s)\big)$,
+we have
+\[
+ \psi\frac{\di V(x(s),y(s),\tau(s))}{\di s}
+   = \frac{\partial V}{\partial\tau} - b_1\frac{\partial V}{\partial x}
+       - b_2\frac{\partial V}{\partial y}.
+\]
+
+Hence for equation (\ref{fpde_2d}), The CN time-discretization is given as
+\begin{eqnarray}%\label{S5:eq02}
+\displaystyle
+\frac{V^{j+1}_{n,m} - \overline{V}^{j}_{n,m}}{\Delta \tau}
+&=& \frac{1}{2}\left[
+    \big(d_1 \delta^{\alpha_1}_{x} + d_2 \delta^{\alpha_2}_{y} - r \big) V^{j+1}_{n,m}
+  + \big(d_1 \delta^{\alpha_1}_{x} + d_2 \delta^{\alpha_2}_{y} - r \big) \overline{V}^{j}_{n,m}
+  \right],
+\end{eqnarray}
+where the difference operators $\delta^{\alpha_1}_{x}$ and $\delta^{\alpha_2}_{y}$ are given in (\ref{eq:fracdelta}),
+and the shifted values  
+\[
+  \overline{V}^{j}_{n,m} \approx V(\overline{x}_n,\overline{y}_m,\tau_j),
+\]
+with
+\[
+ \overline{x}_n = x_n+b_1\Delta\tau,
+ \quad
+ \overline{y}_m = y_m+b_2\Delta\tau.
+\]
+
+Let $V^j$ be an $(\N-1)\times(\M-1)$ matrix,
+then the above difference scheme has the matrix form as
+\begin{eqnarray*}
+    \left(I - \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+    \left[\left(I - \frac{\Delta\tau}{2}\mathcal{A}_{y}\right)
+    (V^{j+1})^T\right]^T
+          &=&
+    \left(I + \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+    \left[\left(I + \frac{\Delta\tau}{2}\mathcal{A}_{y}\right)^T
+    (\overline{V}^{j})^T\right]^T
+          \\
+    && + \Big(\frac{\Delta\tau}{2}\Big)^2 \mathcal{A}_{x}
+    \left[\mathcal{A}_{y} \big(V^{j+1}-\overline{V}^{j}\big)^T\right]^T
+       + \Delta\tau B,
+\end{eqnarray*}
+or equivalently,
+\begin{eqnarray}\label{S5.1:adi:eq2}
+    \left(I - \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+        V^{j+1}
+    \left(I - \frac{\Delta\tau}{2}\mathcal{A}_{y}^T\right)
+          &=&
+    \left(I + \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+       \overline{V}^{j}
+    \left(I + \frac{\Delta\tau}{2}\mathcal{A}_{y}^T\right)
+          \nonumber\\
+    && + \Big(\frac{\Delta\tau}{2}\Big)^2 \mathcal{A}_{x}
+    \big(V^{j+1}-\overline{V}^{j}\big)
+    \mathcal{A}_{y}^T
+       + \Delta\tau B,
+\end{eqnarray}
+where $I$ is the identity matrix,
+and
+\[
+   \mathcal{A}_{x} = d_1 A_{x} - \frac{r}{2}I, \qquad
+   \mathcal{A}_{y} = d_2 A_{y} - \frac{r}{2}I, \nonumber
+\]
+with $A_x$ and $A_y$ being matrices analogue to (\ref{matrix_A_1D})
+and obtained by truncating $\delta_x^{\alpha_1}$ and $\delta_y^{\alpha_2}$ respectively.
+The matrix $B=(B_{n,m})$, with $n=1,2,\ldots,\N-1$ and $m=1,2,\ldots,\M-1$.
+Here $B$ stores the boundary values of
+$V$ in equation (\ref{S5.1:adi:eq2}),
+which has the form
+\[
+B_{n,m}=-d_1K\sum_{j=1}^4\lambda_j\sum_{k=0}^{n+p_j-1}g_{+,p_j;k}
+        -d_2K\sum_{j=1}^4\lambda_j\sum_{k=0}^{m+p_j-1}g_{+,p_j;k}
+        \,.
+\]
+
+Since we have
+\[
+ \Big(\frac{\Delta\tau}{2}\Big)^2 \mathcal{A}_{x}
+          \big(V^{j+1}-\overline{V}^{j}\big)\mathcal{A}_{y}^T
+ = \frac{(\Delta\tau)^3}{4} \mathcal{A}_{x} \delta_t
+          \overline{V}^{j+\frac{1}{2}}\mathcal{A}_{y}^T
+ \leq C(\Delta\tau)^2
+\]
+under the smooth condition, if we omit this term, equation (\ref{S5.1:adi:eq2}) can be rewritten as
+\begin{equation}\label{S5.1:adi:eq3}
+    \left(I - \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+    V^{j+1}
+    \left(I - \frac{\Delta\tau}{2}\mathcal{A}_{y}^T\right)
+          =
+    \left(I + \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+    \overline{V}^{j}
+    \left(I + \frac{\Delta\tau}{2}\mathcal{A}_{y}^T\right)
+       + \Delta\tau B,
+\end{equation}
+This scheme is consistent and unconditionally stable with
+the local truncation error $O(h^4+(\Delta\tau)^2 )$,
+see the following subsection.
+
+We now compute $V^{j+1}$ by solving two sets of independent
+one-dimensional problems.
+In particular, we introduce the intermediate variable
+\[
+ V^{*} := V^{j+1}\left(I - \frac{\Delta\tau}{2}\mathcal{A}_{y}^T\right).
+\]
+Then the target problem can be simplified as solving the following system
+\begin{align}
+   & \left(I - \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+       V^* =
+    \left(I + \frac{\Delta\tau}{2}\mathcal{A}_{x}\right)
+    \overline{V}^{j}
+    \left(I + \frac{\Delta\tau}{2}\mathcal{A}_{y}^T\right)
+       + \Delta\tau B,
+   \nonumber\\
+   & V^{j+1} \left(I - \frac{\Delta\tau}{2}\mathcal{A}_{y}^T\right)
+         = V^*.
+   \label{CN-ADI}
+\end{align}
+
+
+
+
+
+
+\subsection{Convergence and stability}
+
+
+The CN-ADI scheme proposed above is stable and
+convergent with fourth order in space and second order in time.
+The proof is again follows the same lines as in~\cite[\S 4]{Ref:J:ChenM+DengW:siamjna:y:2014},
+and hence we only state the result below.
+
+\begin{theorem}[CN-ADI scheme]
+Let $(p_1,p_2,p_3,p_4)=(1,-1,2,-2)$, $1<\alpha<2$.
+Then,
+
+(i) The scheme of solving the space tempered fractional diffusion equation proposed in (\ref{CN-ADI})
+is stable under the conditions $hG_1<0.2$, $hM_1<0.2$, $hG_2<0.2$ and $hM_2<0.2$.
+
+(ii) There exists a positive constant $C$ such that
+\[
+\|V(x_n,y_m,\tau_j)-V_{n,m}^j\|\leq C((\Delta\tau)^2+h^4),
+\]
+where $V(x_n,y_m,\tau_j)$ is the exact solution of (\ref{fpde_2d}) and
+$V_{n,m}^j$ is the solution of the finite difference scheme (\ref{CN-ADI}).
+\end{theorem}
+
+
+
+
+
+
+
+
+\section{Numerical simulations}
+
+In this section, we shall run several numerical experiments
+to investigate and compare the accuracy and efficiency of the computation methods
+for both uni- and multi-asset options under the CGMY processes.
+All the simulations in this paper are carried out in the Matlab platform.
+
+
+
+\subsection{One-dimensional FPDE}
+
+\subsubsection{European puts with different $\alpha$}
+The first example consists of computing univariate European puts with different values
+of the fractional order $\alpha$,
+to verify the convergence rate in space is quartic and independent of alpha, see Table~\ref{table1}.
+
+Here, we shall use the method of characteristics for space discretization
+to solve the one-dimensional diffusion problem.
+Besides, the Crank--Nicolson scheme will be adopted in time direction.
+The parameters are set to be
+$C=0.1$, $G=M=5$, $r=0.1$, $q=0.0$, $T=1.0$, $K=1.0$, and $\alpha=1.5,~1.7$.
+
+In this experiment, we take $N=2^n$ and and $J=N^2$ with $n=6,7,8,9$,
+and we set $x_L=-2$ and $x_R=2$ for the domain truncation.
+Since there no exact solution exists for the tempered fractional diffusion equation,
+the reference values in this example are computed by
+the extrapolation of the values from finer meshes with $N=2^{12}$ and $N=2^{13}$.
+The errors stated here are the absolute errors of the option value at $x=0$, namely
+when the stock price is equal to the strike price.
+Clearly, the numerical
+results confirm the convergence with the rate $O(h^4+(\Delta\tau)^2)$
+for this 1-D FPDE problem.
+\begin{table}[th]
+\caption{The errors and convergence rates for 1-D European puts with different $\alpha$}
+\label{table1}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+  \hline
+  $N=2^n$
+& \multicolumn{2}{c|}{$\alpha=1.5$}
+& \multicolumn{2}{c|}{$\alpha=1.7$} \\
+\cline{2-5}
+  $n$
+& error & rate & error & rate   \\
+\hline
+            6   &  2.47e-1  &        &  1.37e-1  &        \\ \cline{1-5}
+            7   &  1.66e-2  &  3.90  &  9.05e-3  &  3.92  \\ \cline{1-5}
+            8   &  1.37e-3  &  3.60  &  7.07e-4  &  3.68  \\ \cline{1-5}
+            9   &  1.43e-4  &  3.25  &  6.60e-5  &  3.42  \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+
+
+
+
+\subsubsection{Fourth-order accuracy in time discretization}
+This experiment is designed to
+compare the computational time and
+the relative errors between the CN method
+and the modified fourth-order backward difference method
+proposed in Sections~\ref{sec:1d_2nd} and \ref{sec:1d_4th} respectively.
+Here we also compute the prices of 1-D European puts,
+and the parameters are set to be the same as the first example,
+with the fractional order $\alpha = 1.6$.
+
+
+In the following experiment, we again truncate the domain as $[-2,2]$ and
+choose the number of nodes to be $N=2^n$ with $n=6,7,8,9$.
+For the CN scheme that has a second accuracy in time direction
+we set $J=N^2$;
+and for the 4th order backward Euler scheme we set $J=N$.
+The reference value is calculated as in the first example.
+All the results of this example are shown in Table \ref{table2}.
+It is evident that
+fourth-order time discretization method takes much less CPU time
+than the standard CN scheme to achieve the same accuracy.
+
+\begin{table}[th]
+\caption{The comparison of the fourth-order backward scheme and the CN scheme for 1-D European puts}
+\label{table2}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+  \hline
+  $N=2^n$
+& \multicolumn{3}{c|}{CN}
+& \multicolumn{3}{c|}{4th-order~~Backward} \\
+\cline{2-7}
+  $n$
+&  time(sec)  & error & rate &  time(sec)  & error & rate   \\
+\hline
+            6   &   0.3411    &  1.89e-1  &        &   0.0296    &  1.80e-1  &        \\ \cline{1-7}
+            7   &   1.6528    &  1.26e-2  &  3.91  &   0.0592    &  1.18e-2  &  3.93  \\ \cline{1-7}
+            8   &   8.1919    &  1.01e-3  &  3.64  &   0.1414    &  9.64e-4  &  3.61  \\ \cline{1-7}
+            9   &  88.4027    &  1.01e-4  &  3.33  &   0.3784    &  1.01e-4  &  3.26  \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+
+
+
+\subsection{Multi-dimensional FPDE}
+
+\subsubsection{Two-asset European basket puts}
+There are many kinds of multi-asset options due to different styles of the payoff.
+In this example, we consider a 2-D European basket put option.
+
+The payoff of a basket option that depends on the weighted average
+of two or more asset prices.
+This kind of options are frequently used in currency hedging.
+A commonly traded basket option is a vanilla call or
+put option on a linear combination of assets.
+Suppose that $\{S_t^j\}_{j=1}^n$ are the prices of $n$ stocks at time $t$,
+and $\{a_j\}_{j=1}^n$ are constants. Then the stock basket is
+\begin{eqnarray}
+  U_t = \sum_{j=1}^{n} a_j S_t^j,
+\end{eqnarray}
+and the payoff for the option at the expiry date $T$ is
+\begin{eqnarray}
+  \max\{\theta(U_T-K),0\},
+\end{eqnarray}
+where $K$ is the strike price, $\theta=1$ for a call option, and $\theta=-1$ for a put option.
+
+In the following experiment, we consider a basket put option
+consists of two stocks,
+and use the CN-ADI method %and the fast finite difference (FFD) method
+that introduced in Section 3 to compute the basket values.
+The parameters are chosen as $C_1=0.1$, $C_2=0.15$, $G_1=5$, $G_2=10$, $M_1=5$, $M_2=7$,
+$T=1$, $r=0.1$, $q_1=q_2=0.0$,
+and let $K=a_1 S^1_{0}+a_2 S^2_{0}$ with $a_1=0.3$, $a_2=0.7$ at $t=0$.
+For the CN-ADI scheme, we choose the number of nodes as $\N=\M=2^n$, $\J=\N^2$ with $n=6,7,8,9$.
+The spatial domain $\mathbb R^2$ is truncated as the bounded one $[-2,2]\times[-2,2]$.
+The reference value is calculated by the extrapolation of values
+obtained from fine meshes with $n=10$ and $11$.
+All the results of the 2-D European basket puts are listed in Table \ref{table3}.
+The errors stated here are the absolute error of the computed value with the reference value at $x=y=0$.
+It can be observed that the CN-ADI scheme we used for the two-dimensional tempered fractional problem
+converges at fourth-order in space directions.
+
+
+\begin{table}[th]
+\caption{The errors and convergence rates for 2-D European basket puts with different $\alpha_1$ and $\alpha_2$}\label{table3}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+  \hline
+  $\N=\M=2^n$
+& \multicolumn{2}{c|}{$\alpha_1=1.8$, $\alpha_2=1.6$}
+& \multicolumn{2}{c|}{$\alpha_1=1.6$, $\alpha_2=1.3$} \\
+\cline{2-5}
+  $n$
+& error & rate & error & rate  \\
+\hline
+            6   &  3.91e-1  &        &  8.12e-2  &        \\ \cline{1-5}
+            7   &  2.38e-2  &  4.04  &  4.48e-3  &  4.18  \\ \cline{1-5}
+            8   &  1.06e-3  &  4.48  &  3.26e-4  &  3.78  \\ \cline{1-5}
+            9   &  8.68e-5  &  3.61  &  1.73e-5  &  4.24  \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsubsection{A 2-D example with exact solution}
+
+All the previous simulations are from option pricing problem, and explicit solutions of these examples are unknown. 
+In what follows, 
+we take a 2-D tempered FPDE with known solution as an example to demonstrate the convergence rate of the proposed method.
+Consider the equation    
+\begin{equation}
+u_t = \partial_{-,x}^{\alpha_1,M_1}u + \partial_{-,y}^{\alpha_2,M_2}u+f,
+\end{equation}
+with the tempered derivatives $\partial_{-,x}^{\alpha_1,M_1}$ and $\partial_{-,y}^{\alpha_2,M_2}$ are given in (\ref{eq:tfd}), 
+and $f$ is the nonhomogeneous term. 
+Take the exact solution $u$ to be
+\[
+u(x,y,t)=e^{-x-2y}\cos(t),
+\]
+then we can find the expression for the nonhomogeneous term as
+\[
+f(x,y,t)=e^{-x-2y}\left\{-\sin(t)-\cos(t)
+\left[(M_1+1)^{\alpha_1}-M_1^{\alpha_1}+(M_2+2)^{\alpha_2}-M_2^{\alpha_2}\right]\right\}.
+\]
+In the numerical simulation, we choose $M_1=0.7$ and $M_2=0.5$, $T=1/8$,
+and truncate the spatial domain as $[-4,4]\times[-4,4]$. 
+The boundary conditions are set to be zero outside the truncated domain. 
+The results are listed in Table~\ref{table4}, 
+and consistent with the fourth-order convergence rate of the CN-ADI scheme we used for the two-dimensional tempered fractional problem.
+
+\begin{table}[th]
+\caption{The errors and convergence rates for a 2-D problem with exact solution}\label{table4}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+  \hline
+  $\N=\M=2^n$
+& \multicolumn{2}{c|}{$\alpha_1=1.8$, $\alpha_2=1.6$}
+& \multicolumn{2}{c|}{$\alpha_1=1.6$, $\alpha_2=1.3$} \\
+\cline{2-5}
+  $n$
+& error & rate & error & rate  \\
+\hline
+            5   &  3.29e-2  &        &  2.14e-2  &        \\ \cline{1-5}
+            6   &  2.53e-3  &  3.70  &  1.57e-3  &  3.77  \\ \cline{1-5}
+            7   &  1.78e-4  &  3.83  &  1.09e-4  &  3.85  \\ \cline{1-5}
+            8   &  1.26e-5  &  3.82  &  8.33e-6  &  3.71  \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+ 
+ 
+
+
+\section{Conclusion}
+In the present paper, we introduce a high-order finite difference
+approximations for tempered fractional diffusion equations,
+with an application to the financial option pricing problem, the CGMY model.
+By adopting the idea of weighted and shifted differences
+to the Lubich's difference operators,
+a fourth-order spacial accuracy formula is obtained.
+This formula is verified to be unconditionally stable.
+The proposed schemes are used to solve one-dimensional
+and two-dimensional space fractional diffusion equations respectively.
+In time direction, the CN scheme and a fourth-order backward scheme
+are used for the 1-D problem,
+and we apply a CN-ADI scheme for the time discretization of the 2-D problem.
+Several numerical experiments are designed to
+verify the effectiveness and accuracy of the proposed method.
+With the same idea, it is possible to solve practical problems extending CGMY model,
+and the weighted and shifted differences for
+the Lubich's operators may be generalized to achieve even higher order accuracy for
+tempered fractional problems.
+
+
+
+
+
+
+\section*{Acknowledgments}
+All three authors would like to thank the referees for their valuable comments.
+This work was funded
+by the President's Fund from the Chinese University of Hong Kong, Shenzhen,
+the OSD/ARO MURI Grant [grant number W911NF-15-1-0562],
+the National Science Foundation [grant number DMS-1620194],
+the National Natural Science Foundation of China [grant numbers 11471194, 11571115 and 91630207].
+
+
+
+\appendix
+\section{The 2-D CGMY model}
+We briefly explain how to use the linear combination method to build a 2-D CGMY model for a two-asset option. 
+Recall that the characteristic exponent of the CGMY process is given by 
+(with the fractional order $Y$ replaced by $\alpha$)
+\begin{equation}\label{eqA1}
+  \Psi(\xi)=C\Gamma(-\alpha)\big[(G+\i\xi)^\alpha-G^\alpha+(M-\i\xi)^\alpha-M^\alpha \big],
+\end{equation}
+where $C,G,M$ and $\alpha$ are parameters. 
+We can use the method of linear combination to formulate a multi-variate CGMY model,
+this is based on the following result. 
+\begin{proposition}[Sato~\cite{Ref:B:SatoK:cupC:y:1999}]\label{propA1}
+Let ${X}_t$ be an $n$-dimensional L\'{e}vy process with mutually independent components, and $A\in\R^{d\times n}$ a matrix. 
+Then the characteristic exponent of $Z_t =A{X}_{t}$ is given by
+\begin{eqnarray}\label{eq:A2}
+  \Psi_{Z_t}(\xi)= t\sum_{s=1}^{n}\Psi_{X^{s}}
+                   \left(\sum_{j=1}^{d}\xi_j(A)_{js}\right),
+\end{eqnarray}
+where $\Psi_{{X}^{s}}(\xi)$ is the characteristic exponent of the marginal ${X}^s$  given in Eq.~(\ref{eqA1}) 
+with the corresponding parameters being $C_s$, $G_s$, $M_s$ and $\alpha_s$, 
+and $(A)_{js}$ is the $(j,s)$-th entry of the matrix $A$.
+\end{proposition}
+
+For a two-asset option, we may assume the two stocks are correlated as follows. 
+The log-return relative of the first stock obey a CGMY process, say $\ln (S_t^1/S_0^1)\sim X_t^{1}$,
+where $S_0^1$ is the stock price at present. 
+The second stock price is correlated with the first one via
+$\ln (S_t^2/S_0^2)\sim X_t^2+\rho X_t^1$, with $-1<\rho<1$ being the correlation coefficients. 
+Here, we assume $X_t^1$ and $X_t^2$ are two independent CGMY processes. 
+This is equivalent to choose the matrix $A$ in Proposition~\ref{propA1} as 
+\[
+A =\left[ \begin{array}{cc}
+1 & 0\\
+\rho & 1
+\end{array}\right].
+\] 
+Denote the log-returns of the two stocks by $x_1$ and $x_2$, 
+and $\xi_1$ and $\xi_2$ are the dual variables under the Fourier transform.  
+After the above linear combination, the characteristic exponents of $Z_t$ is coupled for $\xi_1$ and $\xi_2$.         
+However, we may decouple these variables by a linear transformation 
+\begin{eqnarray}
+  \zeta_{1} &=& \xi_{1}A_{11}+\xi_{2}A_{21}=\xi_1+\rho\xi_2, \label{CV1}\\
+  \zeta_{2} &=& \xi_{1}A_{12}+\xi_{2}A_{22}=\xi_2. \label{CV2}
+\end{eqnarray}
+If we denote the dual variables of $\zeta_1$ and $\zeta_2$ by $z_1$ and $z_2$, 
+we can derive the governing equation for the 2-D option values by an expectation evaluation and Fourier transforms, 
+which reads
+\begin{eqnarray}\label{eq:A3}
+\frac{\partial V}{\partial \tau}&=&
+ b_1\frac{\partial V}{\partial {z_1}}
+ +b_2\frac{\partial V}{\partial {z_2}}-rV\\
+&& +d_1\Big[\mathbb{D}_{+,{z_1}}^{\alpha_1,G_{1}}V + \mathbb{D}_{-,{z_1}}^{\alpha_1,M_{1}}V
+   -\big(G_1^{\alpha_1}+M_1^{\alpha_1}\big)V\Big] \nonumber\\
+&& +d_2\Big[\mathbb{D}_{+,{z_2}}^{\alpha_2,G_{2}}V + \mathbb{D}_{-,{z_2}}^{\alpha_2,M_{2}}V
+   -\big(G_2^{\alpha_2}+M_2^{\alpha_2}\big)V\Big], \nonumber
+\end{eqnarray}
+where $d_i=C_i\Gamma(-\alpha_i)$, $b_i=r-q_i-\upsilon_i$ with
+$\mathbf{\upsilon}=\Psi_{Z_1}(-\i,-\i)$
+being the convexity adjustments,
+and $\Psi_{Z_t}$ is the characteristic exponent of a 2-D CGMY process given in (\ref{eq:A2}). 
+The variables $z_1$ and $z_2$ are related with the log-prices of the two stocks via $(z_1,z_2)^T=A\,(x_1,x_2)^T$. 
+Noting that we have replaced the variables $z_1$ and $z_2$ by $x$ and $y$ for convenience in Section 3 of the present paper.  
+The detail of the derivation of the FPDE (\ref{eq:A3}) could be found in~\cite{Ref:J:GuoX+LiYT:wp:y:2017}. 
+
+
+\begin{thebibliography}{99}
+
+
+\bibitem{Ref:J:AhnCM+ThompsonHE:rqfa:y:1992}
+  {\sc C.~M. Ahn, and H.~E. Thompson},
+  {\em The impact of jump risks on nominal interest rates and foreign exchange rates},
+  Review of Quantitative Finance and Accounting, 2 (1992), pp. 17-31.
+  \doi{10.1007/BF00243982}
+\bibitem{Ref:J:AlmendralA+OosterleeCW:siamjsc:y:2007}
+  {\sc A. Almendral, and C.~W. Oosterlee},
+  {\em Accurate evaluation of European and American options under the CGMY process},
+  SIAM J. of Sci. Comput., 29 (2007), pp. 93-117.
+  \doi{10.1137/050637613}
+
+\bibitem{Ref:J:BarndorffNielsenOE:sjs:y:1997}
+  {\sc O.E. Barndorff-Nielsen},
+  {\em Normal inverse Gaussian distributions and stochastic volatility modelling},
+    Scand. J. Stat., 24 (1997), pp. 1-13.
+   \doi{10.1111/1467-9469.00045}
+   
+\bibitem{Ref:J:BarndorffNielsenOE:prsl:y:1977}
+  {\sc O.E. Barndorff-Nielsen},
+  {\em Exponentially decreasing distributions for the logarithm of particle size},
+    Proc. R. Soc. Lond. A, 353 (1977), pp. 401-419.
+    \doi{10.1098/rspa.1977.0041}
+    
+\bibitem{Ref:J:BarndorffNielsenOE:fs:y:1998}
+  {\sc O.E. Barndorff-Nielsen},
+  {\em Processes of normal inverse Gaussian type},
+    Finance Stoch., 2 (1998), pp. 41-68.
+   \doi{10.1007/s007800050032}
+   
+\bibitem{Ref:J:BensonD+WheatcraftS+MeerschaertM:wrr:y:2000a}
+{\sc D. Benson, S. Wheatcraft, and M. Meerschaert},
+{\em Application of a fractional advection-dispersion equation},
+Water Resources Res. 36 (2000), pp. 1403-1412.
+\doi{10.1029/2000WR900031}
+
+\bibitem{Ref:J:BensonD+WheatcraftS+MeerschaertM:wrr:y:2000b}
+{\sc D. Benson, S. Wheatcraft, and M. Meerschaert},
+{\em The fractional-order governing equation of L\'evy motion},
+Water Resources Res. 36 (2000), pp. 1413-1423.
+\doi{10.1029/2000WR900032}
+
+\bibitem{Ref:J:CarrP+GemanH+MadanDB+YorM:jnlbus:y:2002}
+  {\sc P.~Carr, H.~Geman, D.~B. Madan, and M.~Yor},
+  {\em The fine structure of asset returns: an empirical investigation},
+    	J. Bus., 75 (2002), pp. 305-332.
+\doi{10.1086/338705}
+
+\bibitem{Ref:J:ChenM+DengW:siamjna:y:2014}
+  {\sc M. Chen and W. Deng},
+  {\em Fourth order accurate scheme for the space fractional diffusion equations},
+    SIAM J. Numer. Anal., 52 (2014), pp. 1418-1438.
+\doi{10.1137/130933447}
+
+\bibitem{Ref:J:ChenM+DengW:siamjsc:y:2015}
+  {\sc M. Chen and W. Deng},
+  {\em High order algorithms for the fractional substantial diffusion equation with truncated L\'{e}vy flights},
+    SIAM J. Sci. Comput., 37 (2015), pp. A890-A917.
+\doi{10.1137/14097207X}
+
+\bibitem{Ref:J:CuestaE+LubichCh+PalenciaC:mc:y:2006}
+  {\sc E. Cuesta, Ch. Lubich, and C. Palencia},
+  {\em Convolution quadrature time discretization of fractional diffusion-wave equations},
+    Math. Comp., 75 (2006), pp. 673-696.
+\doi{10.1090/S0025-5718-06-01788-1 }
+
+\bibitem{Ref:J:DeelstraG+PetkovicA:wp:y:2010}
+ {\sc G. Deelstra, and A.~Petkovic},
+ {\em How they can jump together: multivariate L\'{e}vy processes and option pricing},
+  Belgian Actuarial Bulletin, 9 (2010), pp. 29-42.
+
+
+\bibitem{Ref:J:GeiserJ:nmtma:y:2008}
+  {\sc J. Geiser},
+  {\em Fourth-order splitting methods for time-dependant differential equations},
+    Numer. Math. Theory Methods Appl., 1 (2008), pp. 321-339.
+
+
+\bibitem{Ref:J:FangF+OosterleeCW:nm:y:2009}
+  {\sc F. Fang and C.~W. Oosterlee},
+  {\em Pricing early-exercise and discrete barrier options by Fourier-cosine series expansions},
+    Numer. Math., 114 (2009), pp. 27-62.
+\doi{10.1007/s00211-009-0252-4}
+
+\bibitem{Ref:J:FengL+LinX:siamjfm:y:2013}
+  {\sc L. Feng and X. Lin},
+  {\em Pricing Bermudan options in L\'evy process models},
+    SIAM J. Financial Math., 4 (2013), pp. 474-493.
+\doi{10.1137/120881063}
+
+\bibitem{Ref:J:GuoX+LiYT:qf:y:2016}
+  {\sc X. Guo and Y. Li},
+  {\em Valuation of American options under the CGMY model},
+    Quant. Finance, 16 (2016), pp. 1529-1540.
+\doi{10.1080/14697688.2016.1158854}
+
+\bibitem{Ref:J:GuoX+LiYT:wp:y:2017}
+  {\sc X. Guo, Y. Li, and H. Wang},
+  {\em Multi-asset options under CGMY processes},
+  Computers \& Mathematics with Applications,
+    revision submitted, 2018.
+
+\bibitem{Ref:J:GuoX+LiYT+WangH:jcp:y:2018}
+{\sc X. Guo, Y. Li, and H. Wang},
+{\em A fourth-order scheme for space fractional diffusion equations},
+J. Comput. Phys., in press, online published. 
+\doi{10.1016/j.jcp.2018.03.032} 
+
+\bibitem{Ref:J:GuoX+LiYT+WangH:cicp:y:2018}
+{\sc X. Guo, Y. Li, and H. Wang},
+{\em A fast finite difference method for tempered fractional diffusion equations},
+Commun. Comput. Phys., 24 (2018), pp. 532-556.
+\doi{10.4208/cicp.OA-2018-0001}
+
+\bibitem{Ref:J:HalgreeC:zwvg:y:1979}
+  {\sc C. Halgree},
+  {\em Self-decomposability of the generalized inverse Gaussian and hyperbolic distributions},
+    Z. Wahrscheinlichkeitstheorie verw. Gebiete, 47 (1979), pp. 13-17.
+\doi{10.1007/BF00533246}
+
+\bibitem{Ref:J:HolmS+NasholmSP:jasa:y:2011a}
+{\sc S. Holm and S.P. N\"{a}sholm},
+{\em A causal and fractional all-frequency wave equation for lossy media},
+J. Acoust. Soc. Am., 130 (2011), pp. 2195-2201.
+\doi{10.1121/1.3631626}
+
+\bibitem{Ref:J:HolmS+NasholmSP:jasa:y:2011b}
+{\sc S. Holm and S.P. N\"{a}sholm},
+{\em Linking multiple relaxation, power-law attenuation, and fractional wave equations},
+J. Acoust. Soc. Am., 130 (2011), pp. 3038-3045.
+\doi{10.1121/1.3641457}
+\bibitem{Ref:J:LaskinN:pre:y:2002}
+{\sc N. Laskin},
+{\em Fractional Schr\"{o}dinger equation},
+Phys. Rev. E, 66 (2002), 056108, 7 pages.
+\doi{0.1103/PhysRevE.66.056108}
+
+\bibitem{Ref:J:LordR+FangF+BervoetsF+OosterleeCW:siamjsc:y:2008}
+  {\sc R. Lord, F. Fang, F. Bervoets, and C.~W. Oosterlee},
+  {\em A fast and accurate FFT-based method for pricing early-exercise options under L\'evy processes},
+    SIAM J. Sci. Comput., 30 (2008), pp. 1678-1705.
+\doi{10.1137/070683878}
+
+\bibitem{Ref:J:LubichCh:siamjma:y:1986}
+  {\sc Ch. Lubich},
+  {\em Discretized fractional calculus},
+    SIAM J. Math. Anal., 17 (1986), pp. 704-719.
+\doi{10.1137/0517050}
+
+\bibitem{Ref:J:MadanDB+CarrP+ChangE:efr:y:1998}
+  {\sc D.~B. Madan, P.~Carr, and E.~Chang},
+  {\em The variance gamma process and option pricing},
+    Review of Finance, 2 (1998), pp. 79-105.
+\doi{10.1023/A:1009703431535}
+
+\bibitem{Ref:J:MadanDB+SenetaE:isr:y:1987}
+  {\sc D.~B. Madan and E.~Seneta},
+  {\em Simulation of estimates using the empirical characteristic function},
+    International Statistical Review, 55 (1987), pp. 153-161.
+\url{http://www.jstor.org/stable/1403191}
+
+\bibitem{Ref:B:MainardiF:2010}
+{\sc F. Mainardi},
+\textit{Fractional Calculus and Waves in Linear Viscoelasticity: An Introduction to Mathematical Models},
+Imperial College Press, 2010.
+
+
+\bibitem{Ref:J:MeerschaertM+TadjeranC:jcp:y:2004}
+  {\sc M. Meerschaert, and C. Tadjeran},
+  {\em Finite difference approximations for fractional advection-dispersion flow equations},
+    J. Comput. Phys., 172 (2004), pp. 65-77.
+\doi{10.1016/j.cam.2004.01.033}
+
+\bibitem{Ref:J:MeerschaertM+TadjeranC:anm:y:2006}
+  {\sc M. Meerschaert, and C. Tadjeran},
+  {\em Finite difference approximations for two-sided space-fractional partial differential equations},
+    Appl. Numer. Math., 56 (2006), pp. 80-90.
+\doi{10.1016/j.apnum.2005.02.008}
+
+\bibitem{Ref:J:MertonRC:jfe:y:1976}
+  {\sc R.~C. Merton},
+  {\em Option pricing when underlying stock returns are discontinuous},
+  Journal of Financial Economics, 3 (1976), pp. 125-144.
+ \doi{10.1016/0304-405X(76)90022-2} 
+
+
+\bibitem{Ref:B:PodlubnyI:apSD:y:1999}
+ {\sc I. Podlubny},
+ {\em Fractional Differential Equations},
+   Academic Press, San Diego, 1999.
+
+\bibitem{Ref:J:RaibleS:pt:y:1998}
+  {\sc S. Raible}, {\em L\'{e}vy processes in finance: theory, numerics and empirical facts},
+    PhD thesis, Freiburg University, 1998.
+
+\bibitem{Ref:J:RydbergTH:cssm:y:1997}
+  {\sc T.~H. Rydberg},
+  {\em The normal inverse Gaussian L{\'e}vy process: simulation and approximation},
+    Communications in Statistics. Stochastic Models, 13 (1997), pp. 887-910.
+\doi{10.1080/15326349708807456}
+
+\bibitem{Ref:J:SabzikarF+MeerschaertM+ChenJ:jcp:y:2015}
+  {\sc F. Sabzikar, M. Meerschaert, and J. Chen},
+  {\em Tempered fractional calculus},
+    J. Comput. Phys., 923 (2015), pp. 14-28.
+\doi{10.1016/j.jcp.2014.04.024}
+
+\bibitem{Ref:B:SatoK:cupC:y:1999}
+ {\sc K. Sato},
+{\em L\'{e}vy Processes and Infinitely Divisible Distributions},
+  Cambridge University Press, Cambridge, 1999.
+
+\bibitem{Ref:J:TianWY+ZhouH+DengWH:mc:y:2015}
+  {\sc W. Y. Tian, H. Zhou, and W. H. Deng},
+  {\em A class of second order difference approximations for solving space fractional diffusion equations},
+    Math. Comp., 84 (2015), pp. 1703-1727.
+\doi{10.1090/S0025-5718-2015-02917-2 }
+
+\bibitem{Ref:J:WangK+WangH:jcp:y:2011}
+  {\sc K. Wang and H. Wang},
+  {\em An $O(N \log^2 N)$ alternation-direction finite difference method for two-dimensional fractional diffusion equations},
+    J. Comput. Phys., 230 (2011), pp. 7830-7839.
+\doi{10.1016/j.jcp.2011.07.003}
+
+\bibitem{Ref:J:WangK+WangH:awr:y:2011}
+  {\sc K. Wang and H. Wang},
+  {\em A fast characteristic finite difference method for fractional advection-diffusion equations},
+     Advances in Water Resources, 34 (2011), pp. 810-816.
+\doi{10.1016/j.advwatres.2010.11.003}
+
+
+
+\bibitem{Ref:J:ZhangQ+ZhangC+WangL:jcam:y:2016}
+  {\sc Q. Zhang, C. Zhang, and L. Wang},
+  {\em The compact and Crank-Nicolson ADI schemes for two-dimensional semilinear multidelay parabolic equations},
+    J. Comput. Appl. Math., 306 (2016), pp.217-230.
+\doi{10.1016/j.cam.2016.04.016}
+
+\end{thebibliography}
+
+\end{document}
